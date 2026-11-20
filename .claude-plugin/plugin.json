@@ -1,7 +1,7 @@
 {
   "name": "m4st-mast",
   "version": "1.0.0",
-  "description": "MAST — Unified AI stack: 17 MCP servers for memory, shell, file, research, browser, vision, coding, pentest, task routing, and more.",
+  "description": "MAST — local AI integrations for memory, research, browser automation, skills, and task routing.",
   "author": "M4ST",
   "license": "MIT",
   "repository": "https://github.com/m4stanuj/MAST",

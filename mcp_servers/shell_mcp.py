@@ -189,5 +189,4 @@ def _handle(req):
         mcp_send({"jsonrpc": "2.0", "id": rid, "result": {}})
 
 if __name__ == "__main__":
-    _log("Shell MCP v1.0 started — 5 tools ready")
-    mcp_loop("shell-mcp", _handle)
+    sys.exit("The legacy Shell MCP is retired. Use your editor's scoped terminal tools.")

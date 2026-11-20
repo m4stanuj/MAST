@@ -17,6 +17,8 @@
 
 ## What is MAST?
 
+The supplied client configurations omit the retired Shell and File MCP servers. Remove older registrations during upgrades and use your editor's workspace-scoped terminal and file tools.
+
 MAST is Mast's (Anuj's) unified personal AI operator — a Jarvis-style system built on top of OpenCode. It merges:
 
 - **M4STCLAW v3** — pentest MCPs, bridge_core (recon/vuln/scheduler/agents), SOUL identity
@@ -27,7 +29,7 @@ At a glance:
 
 | Layer | Count | Role |
 |-------|------:|------|
-| MCP servers | 21 | Tools for shell, files, memory, browser, research, vision, pentest, scheduling, agents |
+| MCP servers | See client configuration | Integrations for memory, browser, research, vision, scheduling, and agents |
 | Skills | 28 | Hot-reloadable workflows for research, GUI, safety, memory, pentest, plugins, media |
 | Providers | 11 | Free-first cloud routing with SMART_KEY prefix detection |
 | Agents | 6 | Developer, browser, document, multimodal, pentest, orchestrator |

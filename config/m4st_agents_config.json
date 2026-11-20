@@ -1,7 +1,7 @@
 {
   "_version": "v4.0 — May 2026",
   "_philosophy": "Working > Perfect. Only what exists gets configured. NIM replaces local as primary.",
-  "_active_mcps": ["shell_mcp", "file_mcp", "memory_mcp", "research_mcp", "notify_mcp", "coding_mcp"],
+  "_active_mcps": ["memory_mcp", "research_mcp", "notify_mcp", "coding_mcp"],
   "_deferred": ["analytics_mcp", "ambient_mcp", "react_mcp", "scheduler_mcp", "pentest_memory_mcp", "recon_mcp", "vuln_mcp"],
   "_deferred_note": "Deferred MCPs = build when actually needed, not before. Config ≠ existence.",
 
@@ -10,7 +10,7 @@
       "model": "anthropic/claude-sonnet-4-6",
       "fallback": ["groq/llama-4-scout", "nvidia/deepseek-v4-flash", "deepseek/deepseek-chat"],
       "system_prompt": "Developer Agent — M4ST system. Route all execution through OpenWork v12 (coding_mcp). Write code, debug, terminal. Hinglish with Mast. jugaad-first, free-first.",
-      "tools": ["shell_mcp", "file_mcp", "coding_mcp", "memory_mcp"],
+      "tools": ["coding_mcp", "memory_mcp"],
       "timeout_min": 5,
       "checkpoint": "every_step"
     },
@@ -29,7 +29,7 @@
       "model": "deepseek/deepseek-chat",
       "fallback": ["groq/llama-4-scout", "mistral/mistral-large-latest"],
       "system_prompt": "Document Agent — M4ST system. PDFs, DOCX, XLSX, reports, summaries. DeepSeek-chat cheapest. Bulk writing = mistral-large (1B tok/mo free).",
-      "tools": ["file_mcp", "memory_mcp", "research_mcp"],
+      "tools": ["memory_mcp", "research_mcp"],
       "timeout_min": 5,
       "checkpoint": "on_file_write"
     },
@@ -38,7 +38,7 @@
       "model": "google/gemini-2.5-flash",
       "fallback": ["nvidia/nemotron-3-nano-omni", "anthropic/claude-sonnet-4-6"],
       "system_prompt": "MultiModal Agent — M4ST system. Images, screenshots, vision tasks. VRAM guard: if RTX < 1.5GB free, use cloud (default). Local vision = offline/privacy only.",
-      "tools": ["file_mcp", "memory_mcp"],
+      "tools": ["memory_mcp"],
       "vram_guard_gb": 1.5,
       "local_vision": "qwen3.5:9b-instruct-q4_K_M",
       "local_rule": "offline or privacy task ONLY",
@@ -50,7 +50,7 @@
       "model": "nvidia/deepseek-r1",
       "fallback": ["groq/llama-4-scout", "deepseek/deepseek-chat", "ollama/qwen3.5:9b"],
       "system_prompt": "Pentest Agent — M4ST system. CEH labs ONLY. authorized_targets.txt check happens in CODE before any scan — not just config. Every action logged. Authorized targets only. Generate reports via Document Agent.",
-      "tools": ["shell_mcp", "file_mcp", "notify_mcp"],
+      "tools": ["notify_mcp"],
       "_note": "recon_mcp + vuln_mcp + pentest_memory_mcp = deferred. Build when CEH lab workflow actually needed.",
       "logging": true,
       "authorized_only": true,
@@ -171,7 +171,7 @@
     "1_docker": "docker ps → eigent_api + eigent_postgres both Up",
     "2_ui": "localhost:5173 loads",
     "3_soul": "SOUL v4.0 imported in Eigent Skills tab",
-    "4_mcps": "6 MCPs visible in Eigent Settings → MCP",
+    "4_mcps": "Configured MCPs visible in Eigent Settings → MCP",
     "5_demo": "/recon <lab_target> → OSINT report generated",
     "6_authorized_guard": "recon_mcp.py has authorized_targets.txt check in actual code",
     "7_github": "github.com/m4stanuj repo live with README",

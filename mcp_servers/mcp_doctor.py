@@ -26,9 +26,7 @@ MCPS = {
     "browser-use": {"file":"browser_mcp.py",      "deps":["browser_use","playwright"],  "critical":False, "async":True},
     "scrapling":   {"file":"scrapling_mcp.py",    "deps":["scrapling"],                 "critical":False, "async":True},
     "vision-qwen": {"file":"vision_mcp.py",       "deps":["mss","PIL"],                 "critical":False, "async":True},
-    "file":        {"file":"file_mcp.py",         "deps":[],                            "critical":True,  "async":False},
     "notify":      {"file":"notify_mcp.py",       "deps":[],                            "critical":False, "async":False},
-    "shell":       {"file":"shell_mcp.py",        "deps":[],                            "critical":False, "async":False},
     "composio":    {"file":"composio_mcp.py",     "deps":["composio_core"],             "critical":False, "async":False},
     "firecrawl":   {"file":None,                   "deps":["node"],                      "critical":False, "async":True},
 }

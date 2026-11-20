@@ -27,6 +27,9 @@ Tools (15):
 import sys, os, json, time, shutil, mimetypes, hashlib
 from pathlib import Path
 
+if __name__ == "__main__":
+    sys.exit("The legacy File MCP is retired. Use your editor's workspace-scoped file tools.")
+
 _THIS_FILE  = Path(__file__).resolve()
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
 
@@ -673,9 +676,3 @@ def _handle(req):
 def main():
     _log("📁 file-mcp v2.0 started — 15 tools ready")
     mcp_loop("file", _handle)
-
-if __name__=="__main__":
-    if "--install" in sys.argv:
-        _auto_install()
-    else:
-        main()

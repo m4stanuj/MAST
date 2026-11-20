@@ -281,13 +281,6 @@
       "env": { "MAST_CONFIG": "${MAST_DIR}" }
     },
 
-    "file": {
-      "command": "python",
-      "args": ["${MAST_DIR}/mcp_servers/file_mcp.py"],
-      "enabled": true,
-      "env": { "MAST_CONFIG": "${MAST_DIR}" }
-    },
-
     "notify": {
       "command": "python",
       "args": ["${MAST_DIR}/mcp_servers/notify_mcp.py"],
@@ -298,13 +291,6 @@
         "NTFY_TOPIC": "${NTFY_TOPIC}",
         "MAST_ALLOWED_CHAT_IDS": "${MAST_ALLOWED_CHAT_IDS}"
       }
-    },
-
-    "shell": {
-      "command": "python",
-      "args": ["${MAST_DIR}/mcp_servers/shell_mcp.py"],
-      "enabled": true,
-      "env": { "MAST_CONFIG": "${MAST_DIR}" }
     },
 
     "browser-use": {

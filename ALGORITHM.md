@@ -44,7 +44,7 @@ MAST routes requests into task families:
 | Task | Typical Signal | Primary MCP |
 |------|----------------|-------------|
 | `speed` | quick answer, short summary | `task_router_mcp.py` |
-| `code` | implement, debug, refactor | `coding.py`, `file_mcp.py`, `shell_mcp.py` |
+| `code` | implement, debug, refactor | `coding.py` and editor workspace tools |
 | `research` | find, compare, deep dive | `research_mcp.py` |
 | `vision` | screenshot, GUI, OCR | `vision_mcp.py` |
 | `agent` | multi-step workflow | `m4st_agent_mcp.py` |
