@@ -27,6 +27,7 @@ data/
 !plugin/.claude-plugin/
 !plugin/.claude-plugin/**
 !plugin/.mcp.json
+!site/vercel.json
 
 # ─── Virtual envs ─────────────────────────────────────────────
 venv/
