@@ -13,6 +13,7 @@ function Assert-Throws {
 }
 
 $installer = Join-Path (Split-Path -Parent $PSScriptRoot) 'install.ps1'
+$sourceSkills = Join-Path (Split-Path -Parent $PSScriptRoot) 'skills'
 $temporaryDirectory = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $tempRoot = Join-Path $temporaryDirectory ('mast-skills-test-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($tempRoot)
@@ -35,7 +36,9 @@ try {
     Assert-True ($installed.Count -eq 2) 'Installer copied files outside the allowlist.'
     foreach ($name in @('workspace-guide', 'session-handoff')) {
         $skill = Join-Path (Join-Path $skills $name) 'SKILL.md'
-        Assert-True ((Get-Content -Raw -LiteralPath $skill) -match "(?m)^name: $name$") "Missing starter skill $name."
+        Assert-True ((Get-Content -LiteralPath $skill) -contains "name: $name") "Missing starter skill $name."
+        $source = Join-Path (Join-Path $sourceSkills $name) 'SKILL.md'
+        Assert-True ((Get-FileHash -LiteralPath $skill).Hash -eq (Get-FileHash -LiteralPath $source).Hash) "Changed starter skill $name."
     }
 
     $before = @($installed | ForEach-Object { $_.LastWriteTimeUtc.Ticks })
