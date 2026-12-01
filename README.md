@@ -115,6 +115,19 @@ MAST/
 
 ---
 
+## FAQ
+
+**How is MAST different from methodology-only skill packs?**
+Skill packs teach an agent *process* (like TDD or planning). MAST ships both **28 workflow skills** and **20 runnable local MCP servers** (3-tier SQLite+ChromaDB memory, stealth web scraping, browser/vision control, task routing, and free-first multi-provider LLM fallback) plus a universal cross-platform installer.
+
+**Will this overwrite my existing Claude Code, Cursor, or OpenCode MCP config?**
+No. `bootstrap.py` backs up any existing config to `*.mast.bak` and merges `mast-*` entries alongside your existing servers. Run `mast --host all --uninstall` anytime to cleanly remove only `mast-*` entries.
+
+**Does MAST require paid API keys?**
+No. You can run entirely on free-tier providers (Groq, NVIDIA NIM, Google Gemini, Mistral, Cerebras, OpenRouter `:free`) using `SMART_KEY_1=...` prefix auto-detection in `~/.mast/.env`.
+
+---
+
 ## Contributing
 
 PRs for new host adapters, MCP servers, skills, and tests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
