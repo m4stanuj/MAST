@@ -34,6 +34,14 @@ git clone --depth 1 https://github.com/m4stanuj/MAST.git && cd MAST
 python bootstrap.py --host auto --profile core --dry-run
 ```
 
+**Or run as an installable CLI (`mast`), verify health (`--doctor`), sync portable rules (`--rules`), or cleanly rollback (`--uninstall`):**
+```bash
+pip install -e .
+mast --host auto --profile core --rules   # wire MCPs, skills & AGENTS.md/CLAUDE.md
+mast --doctor                             # verify Python, tools & wired MCP paths
+mast --host all --uninstall               # cleanly remove mast-* entries (keeps yours)
+```
+
 Then add any free API key(s) to `~/.mast/.env` (optional — `SMART_KEY_1=...` auto-detects provider prefixes):
 
 | Provider | Key Prefix | Free Tier | Best For |

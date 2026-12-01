@@ -15,6 +15,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent
 MCP_DIR = REPO_ROOT / "mcp_servers"
 SKILLS_DIR = REPO_ROOT / "skills"
+RULES_TEMPLATE = REPO_ROOT / "templates" / "AGENTS.md"
 
 CORE_MCPS = [
     "memory_mcp",
@@ -164,12 +165,135 @@ def _ensure_env_file(mast_home: Path, dry_run: bool) -> str:
     return "created"
 
 
+def _sync_rules(host: str, home: Path, dry_run: bool) -> str | None:
+    if not RULES_TEMPLATE.is_file():
+        return None
+    targets = {
+        "antigravity": home / ".gemini" / "config" / "AGENTS.md",
+        "claude": home / ".claude" / "CLAUDE.md",
+        "opencode": home / ".config" / "opencode" / "AGENTS.md",
+        "gemini": home / ".gemini" / "GEMINI.md",
+        "cursor": home / ".cursor" / "rules" / "mast.mdc",
+        "codex": home / ".codex" / "AGENTS.md",
+    }
+    dest = targets.get(host)
+    if dest is None:
+        return None
+    if not dry_run:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        _backup_if_exists(dest)
+        shutil.copy2(RULES_TEMPLATE, dest)
+    return str(dest)
+
+
+def _host_config_spec(host: str, home: Path) -> tuple[Path, str]:
+    specs = {
+        "antigravity": (home / ".gemini" / "config" / "mcp_config.json", "mcpServers"),
+        "claude": (home / ".claude.json", "mcpServers"),
+        "opencode": (home / ".config" / "opencode" / "opencode.json", "mcp"),
+        "gemini": (home / ".gemini" / "settings.json", "mcpServers"),
+        "cursor": (home / ".cursor" / "mcp.json", "mcpServers"),
+        "codex": (home / ".codex" / "config.toml", "toml"),
+    }
+    return specs[host]
+
+
+def uninstall_for_host(host: str, home: Path, dry_run: bool = False) -> dict[str, Any]:
+    """Remove `mast-*` MCP entries from a host config while keeping user servers intact."""
+    config_path, top_key = _host_config_spec(host, home)
+    removed: list[str] = []
+    if not config_path.is_file():
+        return {"host": host, "config_path": str(config_path), "servers_removed": removed}
+
+    if top_key == "toml":
+        lines = config_path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept: list[str] = []
+        skip_block = False
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith("["):
+                if stripped.startswith("[mcp_servers.mast-") and stripped.endswith("]"):
+                    removed.append(stripped[len("[mcp_servers.") : -1])
+                    skip_block = True
+                    continue
+                skip_block = False
+            if not skip_block:
+                kept.append(line)
+        if not dry_run and removed:
+            _backup_if_exists(config_path)
+            config_path.write_text("".join(kept).strip() + "\n" if kept else "", encoding="utf-8")
+    else:
+        try:
+            loaded = json.loads(config_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {"host": host, "config_path": str(config_path), "servers_removed": removed}
+        section = loaded.get(top_key) if isinstance(loaded, dict) else None
+        if isinstance(section, dict):
+            mast_keys = sorted(k for k in section if k.startswith("mast-"))
+            for key in mast_keys:
+                removed.append(key)
+                del section[key]
+            if not dry_run and removed:
+                _backup_if_exists(config_path)
+                config_path.write_text(json.dumps(loaded, indent=2) + "\n", encoding="utf-8")
+
+    return {"host": host, "config_path": str(config_path), "servers_removed": removed}
+
+
+def run_doctor(home: Path) -> dict[str, Any]:
+    """Check runtime prerequisites, .env presence, and wired MAST MCP script paths."""
+    env_path = home / ".mast" / ".env"
+    tools = {
+        "python": sys.version.split()[0],
+        "git": shutil.which("git") is not None,
+        "node": shutil.which("node") is not None,
+    }
+    host_reports: list[dict[str, Any]] = []
+    for host in detect_hosts(home):
+        config_path, top_key = _host_config_spec(host, home)
+        wired = 0
+        missing_scripts: list[str] = []
+        if config_path.is_file() and top_key != "toml":
+            try:
+                loaded = json.loads(config_path.read_text(encoding="utf-8"))
+                section = loaded.get(top_key, {}) if isinstance(loaded, dict) else {}
+                if isinstance(section, dict):
+                    for name, cfg in section.items():
+                        if not name.startswith("mast-") or not isinstance(cfg, dict):
+                            continue
+                        wired += 1
+                        cmd = cfg.get("command")
+                        args = cfg.get("args", [])
+                        script = args[0] if isinstance(cmd, str) and args else (cmd[1] if isinstance(cmd, list) and len(cmd) > 1 else None)
+                        if script and not Path(script).is_file():
+                            missing_scripts.append(f"{name}: {script}")
+            except (OSError, json.JSONDecodeError):
+                pass
+        host_reports.append({
+            "host": host,
+            "config_exists": config_path.is_file(),
+            "wired_mast_mcps": wired,
+            "missing_scripts": missing_scripts,
+        })
+
+    healthy = all(not r["missing_scripts"] for r in host_reports) and sys.version_info >= (3, 9)
+    return {
+        "healthy": healthy,
+        "platform": platform.system(),
+        "tools": tools,
+        "env_exists": env_path.is_file(),
+        "env_path": str(env_path),
+        "hosts": host_reports,
+    }
+
+
 def install_for_host(
     host: str,
     home: Path,
     mcps: list[Path],
     python_exe: str,
     dry_run: bool,
+    sync_rules: bool = False,
 ) -> dict[str, Any]:
     """Install MAST MCP entries and skills into a single target host."""
     standard_entries = {
@@ -239,11 +363,23 @@ def install_for_host(
     else:
         raise ValueError(f"Unsupported host: {host}")
 
+    rules_path = _sync_rules(host, home, dry_run) if sync_rules else None
+
     return {
         "host": host,
         "skills_synced": skills_count,
+        "rules_path": rules_path,
         **cfg_result,
     }
+
+
+def _resolve_target_hosts(hosts: list[str], home: Path) -> list[str]:
+    if "all" in hosts:
+        return list(HOST_NAMES)
+    if "auto" in hosts:
+        detected = detect_hosts(home)
+        return detected if detected else ["opencode"]
+    return hosts
 
 
 def run_bootstrap(
@@ -251,25 +387,17 @@ def run_bootstrap(
     profile: str,
     home: Path,
     dry_run: bool = False,
+    sync_rules: bool = False,
 ) -> dict[str, Any]:
     """Execute MAST universal installation across selected hosts."""
     mcps = resolve_mcps(profile)
     python_exe = resolve_python_executable()
     mast_home = home / ".mast"
     env_status = _ensure_env_file(mast_home, dry_run)
-
-    target_hosts = (
-        list(HOST_NAMES)
-        if "all" in hosts
-        else detect_hosts(home)
-        if "auto" in hosts
-        else hosts
-    )
-    if not target_hosts:
-        target_hosts = ["opencode"]
+    target_hosts = _resolve_target_hosts(hosts, home)
 
     results = [
-        install_for_host(h, home, mcps, python_exe, dry_run)
+        install_for_host(h, home, mcps, python_exe, dry_run, sync_rules=sync_rules)
         for h in target_hosts
     ]
     return {
@@ -281,6 +409,13 @@ def run_bootstrap(
         "mcp_count": len(mcps),
         "hosts": results,
     }
+
+
+def run_uninstall(hosts: list[str], home: Path, dry_run: bool = False) -> dict[str, Any]:
+    """Remove `mast-*` MCP entries from selected hosts."""
+    target_hosts = _resolve_target_hosts(hosts, home)
+    results = [uninstall_for_host(h, home, dry_run=dry_run) for h in target_hosts]
+    return {"dry_run": dry_run, "hosts": results}
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -307,6 +442,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Override home directory (useful for testing).",
     )
     parser.add_argument(
+        "--rules",
+        action="store_true",
+        help="Also sync portable MAST AGENTS.md/CLAUDE.md/GEMINI.md rules to target hosts.",
+    )
+    parser.add_argument(
+        "--doctor",
+        action="store_true",
+        help="Run health checks across prerequisites, .env, and wired MCP server paths.",
+    )
+    parser.add_argument(
+        "--uninstall",
+        action="store_true",
+        help="Remove mast-* MCP entries from target host configs (preserves user servers).",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Preview planned changes without writing files.",
@@ -321,11 +471,35 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+
+    if args.doctor:
+        report = run_doctor(args.home)
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            status = "HEALTHY" if report["healthy"] else "ISSUES_FOUND"
+            print(f"[MAST DOCTOR: {status}] python={report['tools']['python']} git={report['tools']['git']} node={report['tools']['node']} env={report['env_exists']}")
+            for h in report["hosts"]:
+                print(f"  - {h['host']}: wired={h['wired_mast_mcps']} missing={len(h['missing_scripts'])}")
+        return 0 if report["healthy"] else 1
+
+    if args.uninstall:
+        summary = run_uninstall(args.host, args.home, dry_run=args.dry_run)
+        if args.json:
+            print(json.dumps(summary, indent=2))
+        else:
+            mode = "DRY-RUN" if summary["dry_run"] else "UNINSTALLED"
+            print(f"[MAST {mode}]")
+            for entry in summary["hosts"]:
+                print(f"  - {entry['host']}: removed {len(entry['servers_removed'])} MCPs from {entry['config_path']}")
+        return 0
+
     summary = run_bootstrap(
         hosts=args.host,
         profile=args.profile,
         home=args.home,
         dry_run=args.dry_run,
+        sync_rules=args.rules,
     )
     if args.json:
         print(json.dumps(summary, indent=2))
@@ -333,9 +507,10 @@ def main(argv: list[str] | None = None) -> int:
         mode = "DRY-RUN" if summary["dry_run"] else "INSTALLED"
         print(f"[MAST {mode}] profile={summary['profile']} mcps={summary['mcp_count']} env={summary['env_status']}")
         for entry in summary["hosts"]:
+            rules_note = f", rules -> {entry['rules_path']}" if entry.get("rules_path") else ""
             print(
                 f"  - {entry['host']}: {len(entry['servers_added'])} MCPs, "
-                f"{entry['skills_synced']} skills -> {entry['config_path']}"
+                f"{entry['skills_synced']} skills -> {entry['config_path']}{rules_note}"
             )
         print(f"Add free API keys in: {summary['env_path']}")
     return 0

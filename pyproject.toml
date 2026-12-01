@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mast-agent-stack"
+version = "2.0.0"
+description = "One-command universal MCP server, skills, 3-tier memory, and free-first LLM router bootstrapper for coding agents."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+  {name = "Mast Anuj", email = "m4stanuj@gmail.com"}
+]
+keywords = ["mcp", "claude-code", "opencode", "gemini-cli", "antigravity", "cursor", "ai-agents"]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/m4stanuj/MAST"
+Repository = "https://github.com/m4stanuj/MAST"
+
+[project.scripts]
+mast = "bootstrap:main"
+
+[tool.setuptools]
+py-modules = ["bootstrap"]
