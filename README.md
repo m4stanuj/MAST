@@ -10,6 +10,10 @@
 
 Zero subscription lock-in. Works on **Windows, macOS, and Linux**. Non-destructive: existing MCP configs are backed up (`.mast.bak`) and existing `.env` keys are never overwritten.
 
+<p align="center">
+  <img src="assets/mast-demo.gif" alt="MAST universal bootstrapper demo" width="840" />
+</p>
+
 ---
 
 ## Quick Start (30 Seconds)
