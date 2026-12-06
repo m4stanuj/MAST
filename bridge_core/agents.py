@@ -424,10 +424,16 @@ Score criteria:
 Return JSON: {{"accuracy": N, "completeness": N, "clarity": N, "helpfulness": N, "overall": N, "feedback": "brief note"}}"""
 
     result = _brain(eval_prompt, task_type="reasoning", max_tokens=200)
-    try:
-        return json.loads(re.search(r'\{.*\}', result, re.DOTALL).group())
-    except Exception:
-        return {"overall": 7, "feedback": "Eval parse failed"}
+    match = re.search(r'\{.*\}', result or "", re.DOTALL)
+    if match:
+        try:
+            evaluation = json.loads(match.group())
+        except json.JSONDecodeError:
+            return {"overall": None, "feedback": "Eval parse failed"}
+        score = evaluation.get("overall")
+        if type(score) in (int, float) and 1 <= score <= 10:
+            return evaluation
+    return {"overall": None, "feedback": "Eval score unavailable"}
 
 
 # ══════════════════════════════════════════════════════════════════════

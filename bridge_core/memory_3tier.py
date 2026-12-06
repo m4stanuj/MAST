@@ -144,6 +144,21 @@ def get_core_context() -> str:
 
 
 # ── RECALL TIER ────────────────────────────────────────────────────────
+def _recall_timestamp(entry: dict):
+    return entry.get("timestamp", entry.get("ts", 0))
+
+
+def _recall_id(entry: dict) -> str:
+    key = json.dumps([_recall_timestamp(entry), entry["task"], entry.get("result", "")])
+    return "recall_" + hashlib.sha256(key.encode()).hexdigest()
+
+
+def _index_recall(entry: dict):
+    doc_id = _recall_id(entry)
+    text = f"{entry['task']}\n{entry.get('result', '')}"
+    _chroma_add(doc_id, text, {"type": "recall", "recall_id": doc_id})
+
+
 def recall_add_task(task: str, result: str, tools_used: list = None):
     entry = {
         "task":      task[:200],
@@ -156,6 +171,13 @@ def recall_add_task(task: str, result: str, tools_used: list = None):
     tasks.insert(0, entry)
     _mem["recall"]["recent_tasks"] = tasks[:50]
     _save_bg()
+    if _CHROMA_OK:
+        _index_recall(entry)
+        if len(tasks) > 50:
+            try:
+                _chroma_col.delete(ids=[_recall_id(task) for task in tasks[50:]])
+            except Exception as error:
+                print(f"[CHROMA] Recall eviction error: {error}")
 
 
 def recall_add_mistake(wrong: str, correct: str):
@@ -173,8 +195,12 @@ def recall_log_tool(tool_name: str):
 
 
 def recall_search(query: str, max_results: int = 5) -> list:
-    """TF-IDF style recall search — much better than pure keyword overlap."""
+    """Search recent tasks semantically, with a TF-IDF keyword fallback."""
     from math import log
+
+    if max_results <= 0:
+        return []
+    tasks = _mem["recall"].get("recent_tasks", [])
 
     STOP_WORDS = {
         'karo', 'hai', 'ka', 'ki', 'ke', 'mein', 'the', 'a', 'an', 'is', 'ko', 'se',
@@ -185,16 +211,18 @@ def recall_search(query: str, max_results: int = 5) -> list:
     }
 
     # 1. Try semantic via ChromaDB (if active, tier=recall tag)
-    if _CHROMA_OK:
+    if _CHROMA_OK and tasks and query.strip():
         try:
-            hits = _chroma_collection.query(
-                query_texts=[query], n_results=min(max_results, 10),
-                where={"type": "recall"}
+            tasks_by_id = {_recall_id(task): task for task in tasks}
+            hits = _chroma_col.query(
+                query_texts=[query],
+                n_results=min(max_results, len(tasks_by_id)),
+                where={"recall_id": {"$in": list(tasks_by_id)}},
+                include=[],
             )
-            docs = hits.get("documents", [[]])[0]
-            metas = hits.get("metadatas", [[]])[0]
-            if docs:
-                return [{"task": d, **m} for d, m in zip(docs, metas)][:max_results]
+            ids = hits["ids"][0]
+            if ids:
+                return [tasks_by_id[doc_id] for doc_id in ids]
         except Exception:
             pass  # Fall through to TF-IDF
 
@@ -203,7 +231,6 @@ def recall_search(query: str, max_results: int = 5) -> list:
     if not q_words:
         return _mem["recall"].get("recent_tasks", [])[:max_results]
 
-    tasks = _mem["recall"].get("recent_tasks", [])
     corpus_size = max(len(tasks), 1)
     results = []
 
@@ -221,7 +248,7 @@ def recall_search(query: str, max_results: int = 5) -> list:
                 score += tf * idf
 
         # Temporal boost — recent tasks get slight boost
-        age_hours = (time.time() - task.get("ts", 0)) / 3600
+        age_hours = max(0, time.time() - _recall_timestamp(task)) / 3600
         recency_boost = max(0, 1 - age_hours / 168)  # decay over 1 week
         score *= (1 + 0.2 * recency_boost)
 
@@ -265,7 +292,8 @@ def _chroma_search(query: str, n_results: int = 5) -> list:
     try:
         results = _chroma_col.query(
             query_texts=[query],
-            n_results=min(n_results, _chroma_col.count())
+            n_results=min(n_results, _chroma_col.count()),
+            where={"type": {"$ne": "recall"}},
         )
         docs  = results.get("documents", [[]])[0]
         metas = results.get("metadatas", [[]])[0]
@@ -427,6 +455,10 @@ def t_memory_clear_core() -> str:
 
 _load()
 sync_from_legacy()
+if _CHROMA_OK:
+    for task in _mem["recall"].get("recent_tasks", []):
+        if isinstance(task, dict) and isinstance(task.get("task"), str):
+            _index_recall(task)
 
 MEMORY_TOOLS = {
     "memory_status":     t_memory_status,
