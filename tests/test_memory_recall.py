@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -167,3 +169,25 @@ runpy.run_path(sys.argv[1], run_name="__main__")
 def test_self_eval_requires_valid_score(monkeypatch, output, score):
     monkeypatch.setattr(agents, "_brain", lambda *args, **kwargs: output)
     assert agents.self_eval("Describe a flower", "A rose")["overall"] == score
+
+
+@pytest.mark.parametrize(
+    ("steps", "model_replies"),
+    [
+        ([], []),
+        ([{"tool": "unknown", "args": {}}], ["Claimed to create a file"]),
+    ],
+)
+def test_agent_cannot_record_model_only_completion(monkeypatch, steps, model_replies):
+    call_tool = Mock()
+    remember_task = Mock()
+    monkeypatch.setitem(sys.modules, "tools", SimpleNamespace(ALL_TOOLS={}, call_tool=call_tool))
+    monkeypatch.setitem(sys.modules, "memory", SimpleNamespace(remember_task=remember_task))
+    replies = iter([json.dumps({"steps": steps}), *model_replies, "DONE file exists"])
+    monkeypatch.setattr(agents, "_brain", lambda *args, **kwargs: next(replies))
+
+    result = agents.plan_execute_verify("Create an example file", max_iterations=1)
+
+    assert "unverified" in result
+    call_tool.assert_not_called()
+    remember_task.assert_not_called()

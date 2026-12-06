@@ -307,11 +307,13 @@ Create a 3-5 step plan to achieve this goal. Return JSON:
 
         # EXECUTE
         step_results = []
+        tool_called = False
         for step in plan.get("steps", [])[:5]:
             tool_name = step.get("tool", "")
             args = step.get("args", {})
             if tool_name in ALL_TOOLS:
                 result = call_tool(tool_name, **args)
+                tool_called = True
             else:
                 result = _brain(f"Do this: {tool_name} {json.dumps(args)}")
             step_results.append({"step": tool_name, "result": result[:200]})
@@ -327,6 +329,8 @@ Was the goal achieved? Reply: DONE <summary> or RETRY <what went wrong>"""
         history.append({"iteration": iteration, "results": step_results, "verify": verify})
 
         if verify.startswith("DONE"):
+            if not tool_called:
+                return "⚠️ Goal unverified: no registered tool was called."
             summary = verify[4:].strip()
             remember_task(goal, summary, status="done", tags="plan_execute")
             return f"✅ Goal achieved in {iteration} iteration(s):\n{summary}"
