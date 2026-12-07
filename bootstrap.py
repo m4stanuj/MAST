@@ -30,7 +30,7 @@ CORE_MCPS = [
 PROFILE_MCPS: dict[str, list[str]] = {
     "core": CORE_MCPS,
     "web": CORE_MCPS + ["browser_mcp", "scrapling_mcp", "research_mcp"],
-    "media": CORE_MCPS + ["vision_mcp", "notify_mcp"],
+    "media": CORE_MCPS + ["vision_mcp", "notify_mcp", "kairocut_mcp"],
     "security": CORE_MCPS + ["pentest_mcp", "safety"],
     "full": sorted(
         p.stem
