@@ -91,6 +91,10 @@ Choose a lean profile so smaller/faster models don't drown in tool schemas:
 
 ## Architecture
 
+<p align="center">
+  <img src="assets/mast-architecture.svg" alt="MAST Architecture Diagram" width="900" />
+</p>
+
 ```
 MAST/
 ├── bootstrap.py         # Cross-platform universal host + profile installer
