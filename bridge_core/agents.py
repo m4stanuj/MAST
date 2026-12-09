@@ -307,11 +307,13 @@ Create a 3-5 step plan to achieve this goal. Return JSON:
 
         # EXECUTE
         step_results = []
+        tool_called = False
         for step in plan.get("steps", [])[:5]:
             tool_name = step.get("tool", "")
             args = step.get("args", {})
             if tool_name in ALL_TOOLS:
                 result = call_tool(tool_name, **args)
+                tool_called = True
             else:
                 result = _brain(f"Do this: {tool_name} {json.dumps(args)}")
             step_results.append({"step": tool_name, "result": result[:200]})
@@ -327,6 +329,8 @@ Was the goal achieved? Reply: DONE <summary> or RETRY <what went wrong>"""
         history.append({"iteration": iteration, "results": step_results, "verify": verify})
 
         if verify.startswith("DONE"):
+            if not tool_called:
+                return "⚠️ Goal unverified: no registered tool was called."
             summary = verify[4:].strip()
             remember_task(goal, summary, status="done", tags="plan_execute")
             return f"✅ Goal achieved in {iteration} iteration(s):\n{summary}"
@@ -424,10 +428,16 @@ Score criteria:
 Return JSON: {{"accuracy": N, "completeness": N, "clarity": N, "helpfulness": N, "overall": N, "feedback": "brief note"}}"""
 
     result = _brain(eval_prompt, task_type="reasoning", max_tokens=200)
-    try:
-        return json.loads(re.search(r'\{.*\}', result, re.DOTALL).group())
-    except Exception:
-        return {"overall": 7, "feedback": "Eval parse failed"}
+    match = re.search(r'\{.*\}', result or "", re.DOTALL)
+    if match:
+        try:
+            evaluation = json.loads(match.group())
+        except json.JSONDecodeError:
+            return {"overall": None, "feedback": "Eval parse failed"}
+        score = evaluation.get("overall")
+        if type(score) in (int, float) and 1 <= score <= 10:
+            return evaluation
+    return {"overall": None, "feedback": "Eval score unavailable"}
 
 
 # ══════════════════════════════════════════════════════════════════════

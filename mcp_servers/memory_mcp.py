@@ -24,13 +24,15 @@ _MEM_LOCK = threading.Lock()
 
 # ── ChromaDB optional ─────────────────────────────────────────────────
 _CHROMA_OK, _chroma_col = False, None
+_recall_col = None
 def _init_chroma():
-    global _CHROMA_OK, _chroma_col
+    global _CHROMA_OK, _chroma_col, _recall_col
     try:
         import chromadb
         c = chromadb.PersistentClient(path=str(_CONFIG_DIR / "memory_vectordb"))
         _chroma_col = c.get_or_create_collection("openwork_archival", metadata={"hnsw:space":"cosine"})
         _CHROMA_OK = True
+        _recall_col = c.get_or_create_collection("openwork_recall", metadata={"hnsw:space":"cosine"})
         _log(f"ChromaDB: {_chroma_col.count()} entries")
     except ImportError:
         _log("ChromaDB not installed — keyword fallback")
@@ -108,6 +110,39 @@ def _kw_search(query, texts, n=5):
     scored.sort(reverse=True)
     return [t for _, t in scored[:n]]
 
+
+def _recall_search(query, n):
+    texts = [
+        f"{entry['task']}\n{entry['result']}" if entry.get("result") else str(entry["task"])
+        for entry in _mem["recall"].get("recent_tasks", [])
+        if isinstance(entry, dict) and entry.get("task")
+    ]
+    if not texts or n <= 0:
+        return []
+    if _recall_col is not None:
+        try:
+            documents = {hashlib.sha256(text.encode()).hexdigest(): text for text in texts}
+            indexed_ids = set(_recall_col.get(include=[])["ids"])
+            stale_ids = indexed_ids - documents.keys()
+            if stale_ids:
+                _recall_col.delete(ids=list(stale_ids))
+            missing = {key: text for key, text in documents.items() if key not in indexed_ids}
+            if missing:
+                _recall_col.upsert(
+                    ids=list(missing),
+                    documents=list(missing.values()),
+                    metadatas=[{"recall_id": key} for key in missing],
+                )
+            results = _recall_col.query(
+                query_texts=[query], n_results=min(n, len(documents)),
+                where={"recall_id": {"$in": list(documents)}},
+                include=["documents"],
+            )
+            return results["documents"][0]
+        except Exception as e:
+            _log(f"chroma recall: {e}")
+    return _kw_search(query, texts, n)
+
 # ── Tool handlers ─────────────────────────────────────────────────────
 def _t_memory_store(a):
     tier = a.get("tier","recall")
@@ -153,6 +188,10 @@ def _t_memory_search(a):
     query = a.get("query","")
     n     = int(a.get("n",5))
     if not query: return "query required"
+    if a.get("tier") == "recall":
+        with _MEM_LOCK:
+            recent = _recall_search(query, n)
+        return json.dumps(recent, ensure_ascii=False) if recent else "no results found"
     with _MEM_LOCK:
         archival_texts = [f"{t.get('key','')}: {t.get('value','')}"
                           for t in _mem["archival"].get("all_tasks",[])]
@@ -186,20 +225,27 @@ def _t_memory_clear(a):
                 _mem[k] = copy.deepcopy(_DEFAULT[k])
         else:
             return "specify tier: recall | archival | all"
+        if tier in ("recall", "all") and _recall_col is not None:
+            try:
+                indexed_ids = _recall_col.get(include=[])["ids"]
+                if indexed_ids:
+                    _recall_col.delete(ids=indexed_ids)
+            except Exception as e:
+                _log(f"chroma recall clear: {e}")
         _save(_mem)
     return f"cleared {tier}"
 
 TOOLS = [
     ("memory_store",   "Store info in memory. tier: core|recall|archival. core=user facts, recall=recent tasks, archival=long-term."),
     ("memory_get",     "Retrieve from memory. tier: core|recall|archival. Leave key empty for all."),
-    ("memory_search",  "Semantic search archival memory. Returns top-n matching entries."),
+    ("memory_search",  "Search the archival tier by default, or pass tier=recall to search recent tasks."),
     ("memory_context", "Get quick context summary: user, project, recent tasks, mistakes."),
     ("memory_clear",   "Clear a memory tier: recall | archival | all."),
 ]
 SCHEMAS = {
     "memory_store":  {"type":"object","properties":{"tier":{"type":"string"},"key":{"type":"string"},"value":{"type":"string"}},"required":["key","value"]},
     "memory_get":    {"type":"object","properties":{"tier":{"type":"string"},"key":{"type":"string"}}},
-    "memory_search": {"type":"object","properties":{"query":{"type":"string"},"n":{"type":"integer"}},"required":["query"]},
+    "memory_search": {"type":"object","properties":{"query":{"type":"string"},"n":{"type":"integer"},"tier":{"type":"string","enum":["archival","recall"]}},"required":["query"]},
     "memory_context":{"type":"object","properties":{}},
     "memory_clear":  {"type":"object","properties":{"tier":{"type":"string"}},"required":["tier"]},
 }
