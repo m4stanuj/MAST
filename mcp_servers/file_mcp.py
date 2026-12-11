@@ -479,9 +479,15 @@ def _t_zip_extract(a):
                 z.extractall(dest); return f"✅ Extracted {len(z.namelist())} files → {dest}"
         elif any(str(path).endswith(s) for s in (".tar",".tar.gz",".tgz",".tar.bz2",".tar.xz")):
             import tarfile
+            # Fail closed on Python versions without the safe extraction filter.
+            if not hasattr(tarfile, "data_filter"):
+                return "ERROR: Safe TAR extraction requires an updated Python runtime."
             with tarfile.open(path) as t:
-                if member: t.extract(member,dest); return f"✅ Extracted '{member}' → {dest}"
-                t.extractall(dest); return f"✅ Extracted {len(t.getnames())} files → {dest}"
+                if member:
+                    t.extract(member, dest, filter="data")
+                    return f"✅ Extracted '{member}' → {dest}"
+                t.extractall(dest, filter="data")
+                return f"✅ Extracted {len(t.getnames())} files → {dest}"
         elif ext==".7z":
             import py7zr
             with py7zr.SevenZipFile(path,mode='r') as z:
