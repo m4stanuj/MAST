@@ -48,6 +48,34 @@ class RuntimeTests(unittest.TestCase):
         finally:
             other.close()
 
+    def test_renewal_preserves_checkpoint_and_fences_stale_worker(self):
+        self.q.enqueue("a", {}, available=0)
+        worker = self.q.claim(seconds=5, now=1)
+        self.q.checkpoint("a", worker["token"], {"step": 1}, now=2)
+        self.q.renew("a", worker["token"], seconds=10, now=3)
+        self.q.renew("a", worker["token"], seconds=1, now=4)
+        other = TaskQueue(self.path)
+        try:
+            self.assertIsNone(other.claim(now=12))
+            replacement = other.claim(now=13)
+            self.assertEqual(replacement["attempt"], 2)
+            self.assertEqual(replacement["checkpoint"], {"step": 1})
+            with self.assertRaisesRegex(ValueError, "stale or invalid lease"):
+                self.q.renew("a", worker["token"], now=13)
+            with self.assertRaisesRegex(ValueError, "stale or invalid lease"):
+                self.q.finish("a", worker["token"], {"verified": True}, now=14)
+            other.finish("a", replacement["token"], {"verified": True}, now=14)
+            self.assertEqual(self.q.status("a"), {"state": "done", "attempts": 2})
+        finally:
+            other.close()
+
+    def test_renewal_rejects_invalid_duration(self):
+        self.q.enqueue("a", {}, available=0)
+        task = self.q.claim(now=1)
+        for duration in (0, -1, float("nan"), float("inf")):
+            with self.subTest(duration=duration), self.assertRaisesRegex(ValueError, "finite and positive"):
+                self.q.renew("a", task["token"], seconds=duration, now=2)
+
     def test_retry_limit(self):
         self.q.enqueue("a", {}, available=0, max_attempts=2)
         a = self.q.claim(now=1)

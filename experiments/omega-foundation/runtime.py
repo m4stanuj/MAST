@@ -1,5 +1,6 @@
 """SQLite task queue prototype. No agent execution or remote access."""
 import json
+import math
 import sqlite3
 import time
 import uuid
@@ -77,6 +78,16 @@ class TaskQueue:
                             (token, now+seconds, row["id"]))
             return {"id": row["id"], "token": token, "payload": json.loads(row["payload"]),
                     "attempt": row["attempts"]+1, "checkpoint": json.loads(row["checkpoint"]) if row["checkpoint"] else None}
+
+    def renew(self, task_id, token, seconds=60, now=None):
+        """Extend the current worker's lease without shortening it or reclaiming it."""
+        if not math.isfinite(seconds) or seconds <= 0:
+            raise ValueError("lease duration must be finite and positive")
+        now = time.time() if now is None else now
+        deadline = now + seconds
+        if not math.isfinite(deadline):
+            raise ValueError("lease deadline must be finite")
+        self._change(task_id, token, "lease=MAX(lease, ?)", (deadline,), now)
 
     def checkpoint(self, task_id, token, data, now=None):
         self._change(task_id, token, "checkpoint=?", (json.dumps(data, allow_nan=False),), now)
