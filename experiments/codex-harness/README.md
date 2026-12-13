@@ -1,24 +1,32 @@
-# MAST Adaptive Codex Harness — experimental v0.1
+# MAST Universal Adaptive Harness — experimental v0.2
 
-An opt-in, dependency-free reasoning recommendation tool and project-scoped Codex agent templates. Complements MAST's capability bootstrapper; not an API proxy or a subscription-limit bypass.
+One shared reasoning policy, four engineering roles, six coding-agent hosts. A dependency-free advisory router plus native configuration exporter, designed to complement MAST without changing existing installations.
+
+## Supported template targets
+
+Codex, Claude Code, Google Antigravity, Gemini CLI, OpenCode and Cursor. Host-specific configuration, model access and effort controls differ. See [host setup and limitations](HOSTS.md) and [research roadmap](ROADMAP.md).
 
 ## Quick start (Python 3.9+)
 
-From this directory:
-
     python router.py --complexity 2 --uncertainty 2 --impact 1 --quota 65
-    python -m unittest -v test_router
+    python adapters.py antigravity --bindings bindings.antigravity.example.json
+    python adapters.py claude --bindings bindings.claude.example.json --out staged-claude
+    python -m unittest -v test_router test_adapters
 
-Scores are 0–3 for complexity, uncertainty and impact; failures 0–10. Unknown quota is the default; quota percentages are manually supplied from a supported account display. The output recommends a role, effort, task state and parallelism cap. It never launches agents, reads credentials, or purchases usage.
+Review bindings against your actual client and account before exporting. Preview is default; export only creates a new staging directory. Review generated files and merge manually. Never overwrite existing project or global configuration. The original Codex-specific example is preserved in template/.
 
-Inspect template/.codex/config.toml and template/.codex/agents before manually merging into a trusted target project. Merge template/AGENTS.md with existing instructions, not overwrite. Restart Codex if needed and verify roles with your actual client. Keep existing permissions. Test on a disposable project first. The maximum subagent configuration counts spawned threads, not the parent.
+Scores are 0–3 for complexity, uncertainty and impact; failures 0–10. Unknown quota is the default; any supplied quota is manual and host-specific. Recommendations are not authorization or enforced execution limits.
 
-The target allocation of 55% medium, 35% high, 10% xhigh/max is a planning heuristic, not enforced billing or an optimized benchmark. Subagents use the applicable shared allowance. GPT-6.3 Astra access may vary; adjust model IDs and efforts only after confirming access.
+## Status and verification
 
-## Status
-Prototype: advisory classification, four templates, and unit tests. Not yet integrated into MAST installer, live Codex delegation, quota APIs, persistent scheduling, or cross-provider routing. No live Codex session tested. No game source or story material included.
+- Advisory routing and six configuration adapters implemented.
+- 20 Python unit tests passed in an isolated local environment; all four tested Python files matched the corresponding committed Git blob hashes.
+- All 24 default generated templates parsed as YAML/TOML locally. Syntax validation does not prove host compatibility.
+- Native agent discovery, model selection, live delegation, quota integration, installer integration, durable runtime and cross-host coordination remain unverified or unimplemented.
+- No private game source, credentials, billing changes or automatic execution included.
 
-## References
-- https://learn.chatgpt.com/docs/agent-configuration/subagents
-- https://learn.chatgpt.com/docs/config-file/config-reference
-- https://developers.openai.com/api/docs/models/gpt-6.3-astra
+## Design principles
+
+Preserve permissions, verify actual model availability, avoid overlapping edits, maintain evidence and checkpoints, never bypass subscription limits. The 55/35/10 workload allocation is a flexible heuristic, not a measured optimum.
+
+See [HOSTS.md](HOSTS.md) for official documentation references and the host-by-host setup.
