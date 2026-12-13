@@ -1,0 +1,9 @@
+# Review and merge manually into the target project's existing config.
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 2
+default_subagent_model = "gpt-6.3-astra"
+default_subagent_reasoning_effort = "medium"
