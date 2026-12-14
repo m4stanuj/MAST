@@ -1,0 +1,40 @@
+name: ARENA package
+on:
+  push:
+    branches: [feat/arena-release-candidate]
+  pull_request:
+    paths: ['packages/mast-arena/**', '.github/workflows/arena-package.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip wheel --no-deps . -w dist
+        working-directory: packages/mast-arena
+      - name: Install built wheel
+        run: python -c "import pathlib, subprocess, sys; wheel = next(pathlib.Path('dist').glob('*.whl')); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', str(wheel)])"
+        working-directory: packages/mast-arena
+      - run: python -m unittest discover -s packages/mast-arena/tests -v
+      - run: mast-arena --help
+      - name: Record wheel digest
+        run: python -c "import hashlib, pathlib; d=pathlib.Path('dist'); (d/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+chr(10) for p in sorted(d.glob('*.whl'))), encoding='utf-8')"
+        working-directory: packages/mast-arena
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mast-arena-${{ matrix.os }}-py${{ matrix.python }}
+          path: packages/mast-arena/dist/
+          if-no-files-found: error
+          retention-days: 30
