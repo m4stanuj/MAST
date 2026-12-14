@@ -67,6 +67,7 @@ def director(cues, stage, now, last_played, blocked=False):
 def edge(jobs, budget):
     """Allocate integer work units, not measured GPU memory or latency."""
     remaining=nonnegative(budget)
+    jobs=tuple(jobs)
     selected=[]
     seen=set()
     for job in jobs:
