@@ -29,3 +29,12 @@ jobs:
         working-directory: packages/mast-arena
       - run: python -m unittest discover -s packages/mast-arena/tests -v
       - run: mast-arena --help
+      - name: Record wheel digest
+        run: python -c "import hashlib, pathlib; d=pathlib.Path('dist'); (d/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+chr(10) for p in sorted(d.glob('*.whl'))), encoding='utf-8')"
+        working-directory: packages/mast-arena
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mast-arena-${{ matrix.os }}-py${{ matrix.python }}
+          path: packages/mast-arena/dist/
+          if-no-files-found: error
+          retention-days: 30
