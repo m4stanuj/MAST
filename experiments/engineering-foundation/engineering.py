@@ -37,7 +37,7 @@ class Spec:
         self._records = {}
         self._evidence = {}
 
-    def add(self, rid, statement, *, supersedes=None):
+    def add(self, rid, statement, *, supersedes=None, required_tests=()):
         identifier(rid)
         if not isinstance(statement, str) or not statement.strip() or rid in self._records:
             raise ValueError("empty or duplicate requirement")
@@ -45,7 +45,11 @@ class Spec:
             identifier(supersedes)
             if supersedes not in self.active():
                 raise ValueError("only active requirements can be superseded")
-        record = {"id": rid, "statement": statement, "supersedes": supersedes}
+        if isinstance(required_tests, (str, bytes)):
+            raise ValueError("required tests must be a sequence of IDs")
+        required = sorted(set(map(identifier, required_tests)))
+        record = {"id": rid, "statement": statement, "supersedes": supersedes,
+                  "required_tests": required}
         self._records[rid] = record
         return digest(record)
 
@@ -62,14 +66,24 @@ class Spec:
         hex_digest(artifact_sha)
         if type(passed) is not bool:
             raise ValueError("passed must be boolean")
-        self._evidence[(rid, commit, test_id)] = {"code": code_path, "artifact": artifact_sha, "passed": passed}
+        key = (rid, commit, test_id)
+        record = {"code": code_path, "artifact": artifact_sha, "passed": passed}
+        if key in self._evidence and self._evidence[key] != record:
+            raise ValueError("conflicting evidence; use a new test/run identity")
+        self._evidence[key] = record
 
     def report(self, commit):
         hex_digest(commit, 40)
         result = {}
         for rid in self.active():
-            tests = [v for (r, c, _), v in self._evidence.items() if r == rid and c == commit]
-            result[rid] = "missing" if not tests else "passed" if all(t["passed"] for t in tests) else "failed"
+            tests = {t: v for (r, c, t), v in self._evidence.items() if r == rid and c == commit}
+            required = set(self._records[rid]["required_tests"])
+            if any(not t["passed"] for t in tests.values()):
+                result[rid] = "failed"
+            elif not required or not required <= tests.keys():
+                result[rid] = "missing"
+            else:
+                result[rid] = "passed"
         return result
 
 
