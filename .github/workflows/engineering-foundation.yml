@@ -1,0 +1,26 @@
+name: Engineering Foundation
+on:
+  push:
+    branches: [feat/engineering-foundation]
+  pull_request:
+    paths: ['experiments/engineering-foundation/**', '.github/workflows/engineering-foundation.yml']
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v test_engineering
+        working-directory: experiments/engineering-foundation
