@@ -64,6 +64,56 @@ class RuntimeTests(unittest.TestCase):
             self.q.finish("a", a["token"], {}, now=2)
 
 
+    def test_heartbeat_and_expiry(self):
+        self.q.enqueue("a", {}, available=0)
+        a = self.q.claim(seconds=2, now=1)
+        self.q.heartbeat("a", a["token"], seconds=10, now=2)
+        self.assertIsNone(self.q.claim(now=4))
+        with self.assertRaises(ValueError):
+            self.q.heartbeat("a", a["token"], now=12)
+        b = self.q.claim(now=12)
+        self.assertNotEqual(a["token"], b["token"])
+
+    def test_failure_propagation(self):
+        self.q.enqueue("a", {}, available=0, max_attempts=1)
+        self.q.enqueue("b", {}, deps=["a"], available=0)
+        self.q.enqueue("c", {}, deps=["b"], available=0)
+        a = self.q.claim(now=1)
+        self.q.fail("a", a["token"], now=2)
+        self.assertEqual(self.q.status("b")["state"], "blocked")
+        self.assertEqual(self.q.status("c")["state"], "blocked")
+        self.q.enqueue("d", {}, deps=["c"], available=0)
+        self.assertEqual(self.q.status("d")["state"], "blocked")
+        self.assertIsNone(self.q.claim(now=3))
+
+    def test_cancel_revokes_lease(self):
+        self.q.enqueue("a", {}, available=0)
+        self.q.enqueue("b", {}, deps=["a"], available=0)
+        a = self.q.claim(now=1)
+        self.assertTrue(self.q.cancel("a"))
+        self.assertFalse(self.q.cancel("a"))
+        self.assertEqual(self.q.status("b")["state"], "blocked")
+        with self.assertRaises(ValueError):
+            self.q.finish("a", a["token"], {"test":"ok"}, now=2)
+
+    def test_invalid_numeric_inputs(self):
+        for bad in (float("nan"), float("inf"), -1, True):
+            with self.assertRaises(ValueError):
+                self.q.claim(seconds=bad)
+            with self.assertRaises(ValueError):
+                self.q.enqueue("a", {}, available=bad)
+        with self.assertRaises(ValueError):
+            self.q.enqueue("a", {}, max_attempts=1.5)
+
+    def test_expired_last_attempt_blocks(self):
+        self.q.enqueue("a", {}, available=0, max_attempts=1)
+        self.q.enqueue("b", {}, deps=["a"], available=0)
+        self.q.claim(seconds=1, now=1)
+        self.assertIsNone(self.q.claim(now=2))
+        self.assertEqual(self.q.status("a")["state"], "failed")
+        self.assertEqual(self.q.status("b")["state"], "blocked")
+
+
 class OmegaTests(unittest.TestCase):
     def test_core(self):
         log = EventLog()
