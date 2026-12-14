@@ -9,7 +9,7 @@ class SpecTests(unittest.TestCase):
     def test_revision_and_supersession(self):
         spec = Spec()
         old = spec.add("R1", "old")
-        new = spec.add("R2", "new", supersedes="R1")
+        new = spec.add("R2", "new", supersedes="R1", required_tests=["T1"])
         self.assertEqual(spec.report(COMMIT), {"R2": "missing"})
         with self.assertRaises(ValueError):
             spec.record_test("R1", old, COMMIT, "a.py", "T1", ARTIFACT, True)
@@ -34,6 +34,29 @@ class SpecTests(unittest.TestCase):
                 spec.add(*args)
         with self.assertRaises(ValueError):
             spec.add("R3", "ok", supersedes="absent")
+
+
+    def test_required_coverage(self):
+        spec = Spec()
+        rev = spec.add("R1", "two checks", required_tests=["T1", "T2"])
+        spec.record_test("R1", rev, COMMIT, "a.py", "T1", ARTIFACT, True)
+        self.assertEqual(spec.report(COMMIT), {"R1":"missing"})
+        spec.record_test("R1", rev, COMMIT, "a.py", "T2", ARTIFACT, True)
+        self.assertEqual(spec.report(COMMIT), {"R1":"passed"})
+
+    def test_undeclared_coverage_never_passes(self):
+        spec = Spec()
+        rev = spec.add("R1", "undeclared coverage")
+        spec.record_test("R1", rev, COMMIT, "a.py", "T1", ARTIFACT, True)
+        self.assertEqual(spec.report(COMMIT), {"R1":"missing"})
+
+    def test_conflicting_evidence(self):
+        spec = Spec()
+        rev = spec.add("R1", "test", required_tests=["T1"])
+        spec.record_test("R1", rev, COMMIT, "a.py", "T1", ARTIFACT, False)
+        with self.assertRaises(ValueError):
+            spec.record_test("R1", rev, COMMIT, "a.py", "T1", ARTIFACT, True)
+        self.assertEqual(spec.report(COMMIT), {"R1":"failed"})
 
 
 class ContextTests(unittest.TestCase):
