@@ -26,6 +26,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(edge([("a",2,4),("b",1,3),("c",0,1)],5),{"selected":["a","c"],"remaining":0})
         with self.assertRaises(ValueError): edge([("a",1,-1)],5)
 
+    def test_edge_generator(self):
+        jobs = [("a",2,4),("b",1,1)]
+        self.assertEqual(edge(iter(jobs),5), edge(jobs,5))
+        with self.assertRaises(ValueError):
+            edge(iter([("a",1,1),("a",1,1)]),5)
+
     def test_provenance(self):
         data=b"demo"
         sha=hashlib.sha256(data).hexdigest()
