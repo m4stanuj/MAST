@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mast-arena"
+version = "0.1.0rc1"
+description = "Compare matched agent benchmark trials from recorded evidence"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+mast-arena = "mast_arena.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
