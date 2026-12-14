@@ -1,9 +1,11 @@
 """Comparable benchmark evidence; no execution or inferred scores."""
 from dataclasses import dataclass
 import math
+import hashlib
 import re
 from collections import defaultdict
 from statistics import mean, median
+from pathlib import Path
 
 
 def valid_id(value):
@@ -36,7 +38,32 @@ class Trial:
             raise ValueError("invalid cost")
 
 
-def compare(trials):
+def verify_evidence(trials, directory):
+    """Verify content-addressed local artifacts in a trusted directory.
+    This establishes byte integrity, not the truth of submitted outcomes.
+    """
+    root = Path(directory).resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("evidence directory required")
+    for expected in sorted({t.evidence for t in trials}):
+        if not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise ValueError("invalid evidence digest")
+        path = root / expected
+        if path.is_symlink() or not path.is_file() or path.resolve().parent != root:
+            raise ValueError("missing or unsafe evidence: " + expected)
+        checksum = hashlib.sha256()
+        with path.open("rb") as handle:
+            size = 0
+            for chunk in iter(lambda: handle.read(65536), b""):
+                size += len(chunk)
+                if size > 16 * 1024 * 1024:
+                    raise ValueError("evidence exceeds 16 MiB limit")
+                checksum.update(chunk)
+        if checksum.hexdigest() != expected:
+            raise ValueError("evidence digest mismatch: " + expected)
+
+
+def compare(trials, *, expected_agents=None, expected_cases=None):
     """Only rank agents against the same task/attempt matrix and suite/environment.
     Cost values, if supplied, must use one caller-defined currency.
     """
@@ -54,6 +81,18 @@ def compare(trials):
     matrices = {frozenset(g) for g in groups.values()}
     if len(matrices) != 1:
         raise ValueError("incomparable task coverage")
+    if expected_agents is not None:
+        agents = tuple(expected_agents)
+        if not agents or len(set(agents)) != len(agents) or not all(valid_id(x) for x in agents):
+            raise ValueError("invalid planned agent set")
+        if set(groups) != set(agents):
+            raise ValueError("planned agent coverage mismatch")
+    if expected_cases is not None:
+        cases = tuple(tuple(x) for x in expected_cases)
+        if not cases or any(len(c) != 2 or not valid_id(c[0]) or type(c[1]) is not int or c[1] < 1 for c in cases):
+            raise ValueError("invalid planned task/attempt set")
+        if len(set(cases)) != len(cases) or next(iter(matrices)) != frozenset(cases):
+            raise ValueError("planned task coverage mismatch")
     result = []
     for agent, records in groups.items():
         rows = list(records.values())
