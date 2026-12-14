@@ -1,0 +1,31 @@
+name: ARENA package
+on:
+  push:
+    branches: [feat/arena-release-candidate]
+  pull_request:
+    paths: ['packages/mast-arena/**', '.github/workflows/arena-package.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip wheel --no-deps . -w dist
+        working-directory: packages/mast-arena
+      - name: Install built wheel
+        run: python -c "import pathlib, subprocess, sys; wheel = next(pathlib.Path('dist').glob('*.whl')); subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--no-deps', str(wheel)])"
+        working-directory: packages/mast-arena
+      - run: python -m unittest discover -s packages/mast-arena/tests -v
+      - run: mast-arena --help
