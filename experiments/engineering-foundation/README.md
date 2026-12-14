@@ -7,7 +7,7 @@ Dependency-free Python 3.9+ research primitives for SPEC, CONTEXT and TRACE. No 
     python -m unittest -v test_engineering
 
 ## SPEC
-Explicit requirement IDs, supersession, code/test/artifact references bound to a requirement revision and commit. Report summarizes submitted evidence only; it does not verify artifacts, guarantee coverage, extract documents, or resolve semantic contradictions. Required test sets, durable storage and evidence authentication remain release gates.
+Explicit requirement IDs, supersession, code/test/artifact references bound to a requirement revision and commit. Report summarizes submitted evidence only; it does not verify artifacts, guarantee coverage, extract documents, or resolve semantic contradictions. A declared nonempty required test set must be covered before a pass; conflicting submissions for the same test identity are rejected. Durable storage, authenticated artifacts and independently validated test sets remain release gates.
 
 ## CONTEXT
 Deterministic metadata-only handoff with commit, paths, decision IDs, test IDs, blockers and next task. Rejects absolute/traversal paths; it never reads referenced files. IDs and filenames can still contain sensitive data: review/redact input before exporting. Not a full secret detector or cross-host memory system.
