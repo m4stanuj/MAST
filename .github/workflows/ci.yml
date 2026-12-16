@@ -32,4 +32,4 @@ jobs:
         run: pytest tests -v
 
       - name: Lint tests and bootstrapper
-        run: ruff check bootstrap.py tests
+        run: ruff check bootstrap.py bridge_core mcp_servers tests

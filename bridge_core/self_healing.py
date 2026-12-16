@@ -17,8 +17,8 @@ Features:
 """
 
 import json
-import time
 import os
+import time
 from typing import Callable, Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,7 +113,7 @@ JSON only:
         raw = raw.strip()
         if raw.startswith("```"):
             raw = raw.split("```")[1]
-            if raw.startswith("json"): raw = raw[4:]
+            raw = raw.removeprefix("json")
         return json.loads(raw.strip())
     except Exception:
         # Fallback to first alternative
@@ -281,7 +281,11 @@ def get_healing_stats() -> dict:
 
 # Export
 __all__ = [
-    "heal_and_run", "classify_error_type", "ai_suggest_fix",
-    "get_known_fix", "get_healing_stats", "TOOL_ALTERNATIVES"
+    "TOOL_ALTERNATIVES",
+    "ai_suggest_fix",
+    "classify_error_type",
+    "get_healing_stats",
+    "get_known_fix",
+    "heal_and_run"
 ]
 

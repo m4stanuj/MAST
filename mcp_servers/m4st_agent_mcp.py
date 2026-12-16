@@ -17,9 +17,13 @@ Tools:
 Agents (from M4STCLAW agents.py):
   jarvis, coder, researcher, hacker, designer, analyst, writer, teacher, trader, planner
 """
-import sys, os, json, time, threading
+import json
+import os
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FutureTimeout
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
 _BRIDGE_DIR = Path(os.environ.get("M4ST_BRIDGE_DIR", ""))
@@ -43,7 +47,8 @@ for c in _BRIDGE_CANDIDATES:
 
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import mcp_loop, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
+
 
 def _log(m): print(f"[agent_mcp] {m}", file=sys.stderr, flush=True)
 
@@ -139,7 +144,6 @@ def _brain(prompt: str, task: str = "speed", system: str = "", max_tokens: int =
     except Exception as e:
         return f"ERROR: {e}"
 
-import re
 
 def _detect_agent(message: str) -> str:
     msg = message.lower()

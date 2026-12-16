@@ -3,10 +3,10 @@
 [![CI](https://github.com/m4stanuj/MAST/actions/workflows/ci.yml/badge.svg)](https://github.com/m4stanuj/MAST/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB.svg)](https://www.python.org/)
-[![MCP Servers](https://img.shields.io/badge/MCP%20servers-21-00E5FF.svg)](#capability-profiles)
+[![MCP Servers](https://img.shields.io/badge/MCP%20servers-17-00E5FF.svg)](#capability-profiles)
 [![Skills](https://img.shields.io/badge/skills-28-blueviolet.svg)](#supported-hosts)
 
-**Drop 21 MCP servers, 28 reusable skills, 3-tier persistent memory, stealth web scraping, KairoCut video tooling, and free-first multi-provider LLM routing into Claude Code, Antigravity, OpenCode, Gemini CLI, Cursor, or Codex with a single command.**
+**Drop 17 runnable MCP servers (+ 4 utility modules), 28 reusable skills, 3-tier persistent memory, stealth web scraping, KairoCut video tooling, and free-first multi-provider LLM routing into Claude Code, Antigravity, OpenCode, Gemini CLI, Cursor, or Codex with a single command.**
 
 Zero subscription lock-in. Works on **Windows, macOS, and Linux**. Non-destructive: existing MCP configs are backed up (`.mast.bak`) and existing `.env` keys are never overwritten.
 
@@ -81,11 +81,21 @@ Choose a lean profile so smaller/faster models don't drown in tool schemas:
 
 | Profile | Flag | Included MCP Servers |
 |---|---|---|
-| **Core** *(default)* | `--profile core` | `memory_mcp`, `file_mcp`, `shell_mcp`, `skills_mcp`, `llm_fallback`, `task_router_mcp`, `mcp_doctor` |
+| **Core** *(default)* | `--profile core` | `memory_mcp`, `file_mcp`, `shell_mcp`, `skills_mcp`, `task_router_mcp` |
 | **Web & Research** | `--profile web` | `core` + `browser_mcp`, `scrapling_mcp`, `research_mcp` |
 | **Media & Vision** | `--profile media` | `core` + `vision_mcp`, `notify_mcp`, `kairocut_mcp` |
-| **Security (Authorized)** | `--profile security` | `core` + `pentest_mcp`, `safety` |
-| **Full Stack** | `--profile full` | All 21 runnable MCP servers in `mcp_servers/` |
+| **Security (Authorized)** | `--profile security` | `core` + `pentest_mcp` |
+| **Full Stack** | `--profile full` | All 17 runnable MCP servers in `mcp_servers/` (+ 4 utility modules) |
+
+---
+
+## Demos
+
+Run the offline-safe quickstart demo (exercises `bootstrap.py --dry-run`, capability profile resolution, and the MCP server/tool registry without modifying host configs):
+
+```bash
+python demos/quickstart_demo.py
+```
 
 ---
 
@@ -100,7 +110,7 @@ MAST/
 ├── bootstrap.py         # Cross-platform universal host + profile installer
 ├── install.ps1          # Windows 1-line bootstrapper
 ├── install.sh           # Linux/macOS 1-line bootstrapper
-├── mcp_servers/         # 21 runnable MCP servers (memory, router, shell, browser, scrapling, kairocut, vision, ...)
+├── mcp_servers/         # 17 runnable MCP servers + 4 utility modules (safety, llm_fallback, mcp_doctor, setup_mcp)
 ├── bridge_core/         # Core Python modules (3-tier memory, smart brain, recon, vuln, scheduler)
 ├── skills/              # 28 portable SKILL.md workflows
 ├── agents/              # Multi-agent role specs
@@ -122,7 +132,7 @@ MAST/
 ## FAQ
 
 **How is MAST different from methodology-only skill packs?**
-Skill packs teach an agent *process* (like TDD or planning). MAST ships both **28 workflow skills** and **20 runnable local MCP servers** (3-tier SQLite+ChromaDB memory, stealth web scraping, browser/vision control, task routing, and free-first multi-provider LLM fallback) plus a universal cross-platform installer.
+Skill packs teach an agent *process* (like TDD or planning). MAST ships both **28 workflow skills** and **17 runnable local MCP servers** (+ 4 utility modules for safety, LLM fallback, doctor diagnostics, and setup) plus a universal cross-platform installer.
 
 **Will this overwrite my existing Claude Code, Cursor, or OpenCode MCP config?**
 No. `bootstrap.py` backs up any existing config to `*.mast.bak` and merges `mast-*` entries alongside your existing servers. Run `mast --host all --uninstall` anytime to cleanly remove only `mast-*` entries.

@@ -21,10 +21,15 @@ Usage in m4st_v2_server.py:
   # Replace existing brain_call with this
 """
 
-import os, re, json, time as _time, threading
+import json
+import os
+import re
+import sys as _sys_root
+import threading
+import time as _time
+
 import requests as http
 
-import sys as _sys_root
 if getattr(_sys_root, 'frozen', False):
     ROOT = os.path.dirname(_sys_root.executable)
 else:
@@ -445,7 +450,7 @@ def detect_all_keys(env_dict: dict) -> dict:
         keys_str = ", ".join(sorted(_ambiguous_keys)[:5])
         extra = f" +{len(_ambiguous_keys)-5} more" if len(_ambiguous_keys) > 5 else ""
         print(f"[SMART BRAIN] [!] {len(_ambiguous_keys)} sk- keys undetected ({keys_str}{extra})")
-        print(f"[SMART BRAIN]    -> Use DEEPSEEK_API_KEY=sk-xxx or OPENAI_API_KEY=sk-xxx instead")
+        print("[SMART BRAIN]    -> Use DEEPSEEK_API_KEY=sk-xxx or OPENAI_API_KEY=sk-xxx instead")
 
     return detected
 
@@ -1524,7 +1529,7 @@ def add_key_live(key: str) -> str:
     try:
         with open(env_path, "a", encoding="utf-8") as f:
             f.write(f"\n{env_key}={key}\n")
-    except (OSError, IOError) as e:
+    except OSError as e:
         return f"❌ .env save failed: {e}"
 
     # Force reload
@@ -1593,6 +1598,7 @@ _watchdog_thread.start()
 # Initial load — only if .env exists, defer to first call otherwise
 # Use a short sleep so module imports finish before we print the chain
 import os as _os_sb
+
 if _os_sb.path.exists(_os_sb.path.join(ROOT, "config", ".env")):
     reload_brain(force=True)  # single startup load
 else:
