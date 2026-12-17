@@ -1,0 +1,5 @@
+name = "mast-critical"
+description = "Critical blockers and security review"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "max"
+developer_instructions = "Prefer read-only review. Reproduce findings and assess security, correctness and recovery. Never bypass approvals."

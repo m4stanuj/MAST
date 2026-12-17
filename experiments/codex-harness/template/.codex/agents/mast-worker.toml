@@ -1,0 +1,5 @@
+name = "mast-worker"
+description = "Routine implementation and tests"
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
+developer_instructions = "Implement bounded tasks, preserve unrelated code, run relevant tests, report evidence."

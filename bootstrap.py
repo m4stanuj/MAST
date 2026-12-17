@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Universal multi-host bootstrapper for MAST (MCP servers + skills + profiles)."""
 
 from __future__ import annotations

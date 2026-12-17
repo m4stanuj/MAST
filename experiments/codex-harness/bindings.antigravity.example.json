@@ -1,0 +1,14 @@
+{
+  "medium": {
+    "model": "flash"
+  },
+  "high": {
+    "model": "pro"
+  },
+  "xhigh": {
+    "model": "pro"
+  },
+  "max": {
+    "model": "pro"
+  }
+}
