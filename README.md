@@ -146,6 +146,12 @@ No. You can run entirely on free-tier providers (Groq, NVIDIA NIM, Google Gemini
 
 PRs for new host adapters, MCP servers, skills, and tests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+### Collaborate with the M4ST community
+
+Independent builders are welcome to work alongside MAST without adopting the entire stack or giving up ownership of their own projects. Start with the [open collaboration and contributor onboarding issue](https://github.com/m4stanuj/MAST/issues/13), choose a small task, or share reproducible feedback.
+
+Active collaboration tracks: [LLM router conformance and benchmarks](https://github.com/m4stanuj/mast-llm-router/issues/4) and [offline defensive reporting and fork interoperability](https://github.com/m4stanuj/cai-osint/issues/2). No paid API keys or private data are needed for these starter tracks. Accepted contributions are credited under the applicable project license.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
