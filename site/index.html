@@ -3,9 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Review your MCP configuration for invalid entries and retired MAST integrations. Analysis runs in your browser.">
+    <meta name="description" content="MAST Intelligence by Mast Anuj (M4ST): privacy-preserving MCP configuration review, agent orchestration, LLM routing and developer tools.">
     <meta name="theme-color" content="#101511">
-    <title>MAST · Config Review</title>
+    <title>MAST Intelligence | M4ST (Mast Anuj) — MCP Config Review & Developer Tools</title>
+    <link rel="canonical" href="https://mast-workspace.vercel.app/">
+    <meta property="og:title" content="MAST Intelligence — M4ST Developer Tools">
+    <meta property="og:description" content="Review MCP configurations privately and explore Anuj’s agent orchestration, routing, memory and developer-tool projects.">
+    <meta property="og:url" content="https://mast-workspace.vercel.app/">
     <link rel="icon" href="mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
     <script type="module" src="app.mjs"></script>
@@ -30,17 +34,18 @@
         <div class="frame topbar-content">
             <a class="brand" href="./" aria-label="MAST home">
                 <img src="mark.svg" alt="" width="36" height="36">
-                <span>MAST</span>
+                <span>MAST <small>INTELLIGENCE</small></span>
             </a>
-            <span class="privacy"><svg class="icon"><use href="#icon-lock"/></svg> Runs in your browser</span>
+            <nav class="network-nav" aria-label="M4ST network"><a href="https://mast-anuj.pages.dev/">M4ST Flagship</a><a href="https://mast-workspace.vercel.app/" aria-current="page">MAST Intelligence</a><a href="https://m4st-sky-city.vercel.app/">M4ST Universe</a><a href="https://mast-anuj.vercel.app/">M4ST Design Archive</a></nav><span class="privacy"><svg class="icon"><use href="#icon-lock"/></svg> Runs in your browser</span>
         </div>
     </header>
 
     <main class="frame">
         <section class="hero" aria-labelledby="title">
             <div class="hero-copy">
-                <h1 id="title">Review your<br><em>MCP config.</em></h1>
-                <p>Inspect OpenCode and MCP client configurations for malformed entries, retired MAST tools, and the obsolete Mesh bridge.</p>
+                <div class="nexus-kicker">M4ST / MAST · Developer workspace</div><h1 id="title">Review your<br><em>MCP config.</em></h1>
+                <p>Review OpenCode and MCP client configurations for invalid entries and retired integrations — in your browser, without uploading your files.</p>
+            <a class="button primary workspace-cta" href="#review">Review a configuration <svg class="icon"><use href="#icon-arrow"/></svg></a>
             </div>
             <div class="hero-visual" aria-hidden="true">
                 <div class="plate plate-back"></div>
@@ -97,6 +102,12 @@
                 </footer>
             </section>
         </section>
+        <section class="nexus-section" aria-labelledby="project-directory">
+            <div class="nexus-section-head"><div><div class="nexus-kicker">Developer ecosystem</div><h2 id="project-directory">Tools for<br><em>real engineering.</em></h2></div><p>Explore the systems behind M4ST: agent orchestration, model routing, memory, creative pipelines and scoped defensive tooling. The interactive review above checks a configuration locally; these are separate projects, not connected cloud services.</p></div>
+            <div class="nexus-grid"><article class="nexus-project"><div class="nexus-kicker">Agent orchestration</div><h3>M4STCLAW</h3><p>Dual-engine agent orchestration, persistent memory and scoped remote operations.</p><small>Python · TypeScript · MCP</small><a href="https://github.com/m4stanuj/M4STCLAW" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Operator workspace</div><h3>MAST</h3><p>Unified developer shell bringing MCP tools, routing, persistence and browser automation together.</p><small>Python · MCP · Playwright</small><a href="https://github.com/m4stanuj/MAST" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">LLM gateway</div><h3>mast-llm-router</h3><p>OpenAI-compatible cloud provider routing with fallback and cooldown handling.</p><small>FastAPI · SQLite · httpx</small><a href="https://github.com/m4stanuj/mast-llm-router" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Semantic memory</div><h3>semantic-cache-engine</h3><p>Prompt similarity caching with SQLite, sparse text matching and optional embeddings.</p><small>Python · SQLite · TF-IDF</small><a href="https://github.com/m4stanuj/semantic-cache-engine" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">MCP control plane</div><h3>OpenWork</h3><p>Cross-IDE configuration synchronization and portable isolated workspaces.</p><small>Node.js · JSON-RPC · CLI</small><a href="https://github.com/m4stanuj/openwork" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Defensive security</div><h3>cai-osint</h3><p>Scope-gated, authorized defensive reconnaissance and structured security reporting.</p><small>Python · FastMCP · DNS/TLS</small><a href="https://github.com/m4stanuj/cai-osint" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Creative automation</div><h3>KairoCut</h3><p>Agent-accessible video editing with audio cues, word cuts, timelines and rendering.</p><small>Python · FFmpeg · FastMCP</small><a href="https://github.com/m4stanuj/kairocut" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Research pipeline</div><h3>LeadSniper</h3><p>Public technical hiring signals, prospect discovery and configurable outreach drafts.</p><small>Python · APIs · scoring</small><a href="https://github.com/m4stanuj/LeadSniper" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">Immersive world</div><h3>M4ST Sky Atelier</h3><p>Browser-native 3D world combining physics, spatial audio and interactive project experiences.</p><small>Three.js · Rapier3D · TypeScript</small><a href="https://m4st-sky-city.vercel.app/" rel="noopener noreferrer">Explore world <span aria-hidden="true">↗</span></a></article><article class="nexus-project"><div class="nexus-kicker">System diagnostics</div><h3>wtf-m4st</h3><p>Runtime diagnostics, indexing utilities and Windows/Linux workstation tuning.</p><small>PowerShell · Python · SQLite</small><a href="https://github.com/m4stanuj/wtf-m4st" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a></article></div>
+            <p class="source-note">Project descriptions are curated from Mast Anuj’s flagship portfolio; capability and uptime claims are not live measurements. <a href="https://mast-anuj.pages.dev/work">Full engineering portfolio ↗</a></p>
+        </section>
+        <section class="nexus-section nexus-end" aria-labelledby="network-heading"><h2 id="network-heading">Explore the M4ST network</h2><div class="network-grid"><a href="https://mast-anuj.pages.dev/"><span>Engineering &amp; identity</span><strong>M4ST Flagship</strong><p>Anuj&#39;s systems, case studies, technical journal and services.</p><b>Explore ↗</b></a><a href="https://m4st-sky-city.vercel.app/"><span>Interactive worlds</span><strong>M4ST Universe</strong><p>Explore Sky City, studios, missions and the interactive portfolio.</p><b>Explore ↗</b></a><a href="https://mast-anuj.vercel.app/"><span>Visual experiments</span><strong>M4ST Design Archive</strong><p>Fourteen historical portfolio designs and interface experiments.</p><b>Explore ↗</b></a></div></section>
     </main>
 
     <footer class="frame page-footer">
