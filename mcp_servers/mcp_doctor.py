@@ -11,7 +11,12 @@ Usage:
   python mcp_doctor.py --json    — machine-readable JSON output
   python mcp_doctor.py --test    — send real MCP initialize ping to each server
 """
-import sys, os, json, subprocess, importlib.util, time, re
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 CFG = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or ( Path.home() / ".config/opencode"))
@@ -73,7 +78,7 @@ def chk_dep(dep):
 def chk_opencode_json():
     issues, fixes = [], []
     if not OC.exists():
-        return {"ok":False,"issues":["opencode.json not found"],"fixes":[f"Run install.ps1 to create it"]}
+        return {"ok":False,"issues":["opencode.json not found"],"fixes":["Run install.ps1 to create it"]}
     try:
         raw = OC.read_text(encoding="utf-8")
         data = json.loads(raw)
@@ -91,7 +96,7 @@ def chk_opencode_json():
             p.append("'environment' must be renamed to 'env'")
         if p:
             mcp_issues[name] = p
-            fixes.append(f"python mcp_doctor.py --fix")
+            fixes.append("python mcp_doctor.py --fix")
     
     return {"ok":len(mcp_issues)==0,"issues":issues,"mcp_issues":mcp_issues,"fixes":fixes}
 
@@ -288,11 +293,11 @@ def print_report(rep, live=False):
     print(f"\n{'═'*W}")
     print(f"  ✅ {s['ok']}/{total} OK  |  ⚠️  {s.get('warning',0)} warnings  |  ❌ {s.get('error',0)} errors")
     if s.get("error",0)==0 and s.get("warning",0)==0:
-        print(f"  🚀 All systems go — OpenWork ready!")
+        print("  🚀 All systems go — OpenWork ready!")
     elif s.get("error",0)==0:
-        print(f"  ⚡ Core MCPs healthy. Optional deps missing (see above).")
+        print("  ⚡ Core MCPs healthy. Optional deps missing (see above).")
     else:
-        print(f"  🔧 Fix errors above, then restart OpenCode.")
+        print("  🔧 Fix errors above, then restart OpenCode.")
     print(f"{'═'*W}\n")
 
 if __name__=="__main__":

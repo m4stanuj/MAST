@@ -24,7 +24,13 @@ Tools (15):
   image_info   csv_head      json_peek     office_extract
 """
 
-import sys, os, json, time, shutil, mimetypes, hashlib
+import hashlib
+import json
+import mimetypes
+import os
+import shutil
+import sys
+import time
 from pathlib import Path
 
 _THIS_FILE  = Path(__file__).resolve()
@@ -34,6 +40,7 @@ _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CON
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
 from _mcp_base import mcp_loop
+
 
 def _log(m): print(f"[file_mcp] {m}", file=sys.stderr, flush=True)
 def _send(o): print(json.dumps(o, ensure_ascii=False), flush=True)
@@ -58,7 +65,6 @@ def _white(t):   return _c("97", t)
 def _blue(t):    return _c("94", t)
 
 # ── Animation engine ─────────────────────────────────────────────────
-import math
 
 # Spinner frames — arc sweep feels natural
 _SPIN = ["◜","◠","◝","◞","◡","◟"]
@@ -167,8 +173,8 @@ def _animate_scan(label: str, duration: float = 0.65, width: int = 30) -> None:
 def _section(title: str, w: int = 52) -> None:
     """Thin rule with a centered, coloured label — adds breathing room."""
     pad = max(0, w - len(title) - 4)
-    l, r = pad // 2, pad - pad // 2
-    print(f"\n  {_dim('─' * l)} {_cyan(title)} {_dim('─' * r)}")
+    left, right = pad // 2, pad - pad // 2
+    print(f"\n  {_dim('─' * left)} {_cyan(title)} {_dim('─' * right)}")
 
 def _badge(text: str, color_fn=None) -> str:
     fn = color_fn or _cyan
@@ -180,7 +186,6 @@ def _badge(text: str, color_fn=None) -> str:
 def _auto_install():
     dest     = _CONFIG_DIR / "file_mcp.py"
     cfg_path = _CONFIG_DIR / "opencode.json"
-    username = os.environ.get("USERNAME") or os.environ.get("USER") or "user"
 
     # ── Header banner ──────────────────────────────────────────────
     w = 56
@@ -213,7 +218,7 @@ def _auto_install():
 
     new_entry = {
         "type":    "local",
-        "command": ["python", f"C:/Users/{username}/.config/opencode/file_mcp.py"],
+        "command": ["python", str(Path.home() / ".config" / "opencode" / "file_mcp.py")],
         "enabled": True
     }
 
@@ -225,7 +230,7 @@ def _auto_install():
             bak = cfg_path.with_name("opencode.json.bak")
             shutil.copy2(cfg_path, bak)
             print(f"\n  {_yellow('⚠')}  JSON error — backup → {_dim(str(bak))}")
-            print(f"  {_red('→')}  {str(e)}")
+            print(f"  {_red('→')}  {e!s}")
             cfg = {}
     else:
         cfg = {}
@@ -558,7 +563,7 @@ def _t_json_peek(a):
     try:
         text=path.read_text(encoding="utf-8",errors="replace")
         if path.suffix.lower()==".jsonl":
-            lines=[l.strip() for l in text.splitlines() if l.strip()]
+            lines=[line.strip() for line in text.splitlines() if line.strip()]
             if lines:
                 first=json.loads(lines[0])
                 return (f"JSONL: {path.name} ({len(lines)} lines)\n"

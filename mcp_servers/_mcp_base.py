@@ -4,7 +4,10 @@ _mcp_base.py — OpenWork MCP Shared Base v8
 HARDENED: BrokenPipe + EOF + SIGTERM + stdout encoding all handled.
 Every MCP server imports this — one fix here = all servers fixed.
 """
-import sys, os, json, signal, logging
+import json
+import os
+import signal
+import sys
 from pathlib import Path
 
 # ── stdout: force UTF-8, no buffering (Windows fix) ───────────────────

@@ -5,7 +5,10 @@ react_mcp.py — OpenWork ReAct Engine MCP Server
 ReAct = Reasoning + Acting. Dynamic plan where each step
 adapts based on previous result. Use for exploratory tasks.
 """
-import sys, os, json, re, time
+import json
+import os
+import re
+import sys
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
@@ -13,7 +16,8 @@ _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CON
 # Hardened base — crash-proof loop
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import mcp_loop, mcp_send, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_loop
+
 
 def _log(m): print(f"[react_mcp] {m}", file=sys.stderr, flush=True)
 
@@ -32,7 +36,7 @@ def _parse_json(raw):
     raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("```")[1]
-        if raw.startswith("json"): raw = raw[4:]
+        raw = raw.removeprefix("json")
     try:
         m = re.search(r'\{.*\}', raw.strip(), re.DOTALL)
         return json.loads(m.group()) if m else {}
@@ -60,7 +64,7 @@ def _t_react_plan(a):
         max_tokens=1000))
 
     if not data or "steps" not in data:
-        return f"ReAct plan failed to generate. Try react_think for a simpler analysis."
+        return "ReAct plan failed to generate. Try react_think for a simpler analysis."
 
     lines = [f"🔄 ReAct Plan: {goal}", f"Strategy: {data.get('strategy','')}",""]
     for s in data.get("steps",[]):

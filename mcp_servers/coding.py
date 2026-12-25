@@ -27,14 +27,16 @@ Usage in opencode.json:
     "enabled": true
   }
 """
-import sys, os, json
+import os
+import sys
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
 
-from _mcp_base import mcp_loop, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
+
 
 def _log(m): print(f"[coding_mcp] {m}", file=sys.stderr, flush=True)
 

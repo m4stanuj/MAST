@@ -6,7 +6,11 @@ AutoGPT-style iterative research. depth=1-4.
 Search: tries requests+regex first (zero extra deps), bs4 if available.
 Brain: llm_fallback.chat_complete
 """
-import sys, os, json, re, time
+import json
+import os
+import re
+import sys
+import time
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
@@ -14,7 +18,8 @@ _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CON
 # Hardened base — crash-proof loop
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import mcp_loop, mcp_send, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_loop
+
 
 def _log(m): print(f"[research_mcp] {m}", file=sys.stderr, flush=True)
 
@@ -63,7 +68,7 @@ def _parse_json_safe(raw: str) -> dict:
     raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("```")[1]
-        if raw.startswith("json"): raw = raw[4:]
+        raw = raw.removeprefix("json")
     raw = raw.strip()
     try:
         m = re.search(r'\{.*\}', raw, re.DOTALL)

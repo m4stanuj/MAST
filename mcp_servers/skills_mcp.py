@@ -4,7 +4,12 @@ skills_mcp.py — OpenWork Skill Learner MCP Server
 ===================================================
 Successful task sequences → skills. Find, replay, manage.
 """
-import sys, os, json, time, hashlib, re
+import hashlib
+import json
+import os
+import re
+import sys
+import time
 from pathlib import Path
 
 _CONFIG_DIR  = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
@@ -14,6 +19,7 @@ _SKILLS_FILE = _CONFIG_DIR / "learned_skills.json"
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
 from _mcp_base import mcp_loop
+
 
 def _log(m): print(f"[skills_mcp] {m}", file=sys.stderr, flush=True)
 
@@ -45,7 +51,7 @@ def _parse_json(raw):
     raw = raw.strip()
     if raw.startswith("```"):
         raw = raw.split("```")[1]
-        if raw.startswith("json"): raw = raw[4:]
+        raw = raw.removeprefix("json")
     try:
         m = re.search(r'\{.*\}', raw.strip(), re.DOTALL)
         return json.loads(m.group()) if m else {}

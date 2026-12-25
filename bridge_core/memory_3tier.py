@@ -9,9 +9,12 @@ Tier 2 — RECALL (searchable recent, 7 days, keyword search)
 Tier 3 — ARCHIVAL (semantic vector search via ChromaDB/fallback)
 """
 
-import os, json, time, re, threading, hashlib
-from pathlib import Path
-from datetime import datetime, timedelta
+import os
+import json
+import time
+import threading
+import hashlib
+from datetime import datetime
 
 ROOT     = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEM_FILE = os.path.join(ROOT, "memory_3tier.json")

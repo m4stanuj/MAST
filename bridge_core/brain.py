@@ -15,9 +15,14 @@ v2 Upgrades:
   ✅ Per-task model override for OpenRouter
 """
 
-import os, re, json, time, threading, hashlib
-from typing import Optional, List, Dict, Any
+import hashlib
+import json
+import os
+import threading
+import time
 from collections import OrderedDict
+from typing import Dict, List
+
 import requests as http
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
