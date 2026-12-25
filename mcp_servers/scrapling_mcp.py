@@ -11,10 +11,10 @@ Fixes:
 """
 
 import asyncio
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
 
-app = Server("scrapling")
+from mcp.server.fastmcp import FastMCP
+
+app = FastMCP("scrapling")
 
 
 def _validate_url(url: str) -> str | None:
@@ -82,21 +82,16 @@ async def scrape_links(url: str) -> str:
             timeout=60.0
         )
     except asyncio.TimeoutError:
-        return f"ERROR: Timed out (60s)"
+        return "ERROR: Timed out (60s)"
     except Exception as e:
         return f"ERROR: {type(e).__name__}: {e}"
 
 
-async def main():
-    async with stdio_server() as (r, w):
-        await app.run(r, w, app.create_initialization_options())
-
-
-# FIX: Added __main__ guard — previous code ran asyncio.run(main()) at module
+# FIX: Added __main__ guard — previous code ran at module
 # level with no guard, causing crash when imported by other scripts.
 if __name__ == "__main__":
     try:
-        asyncio.run(main())
+        app.run()
     except (KeyboardInterrupt, SystemExit):
         pass
     except (BrokenPipeError, EOFError, OSError):
