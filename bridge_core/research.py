@@ -13,8 +13,10 @@ Multi-source deep research — upgraded over M4ST v6.
   ✅ Research depth levels (quick/standard/deep)
 """
 
-import os, re, time, json, asyncio, threading
-from typing import List, Dict, Optional
+import os
+import time
+from typing import Dict, List
+
 import requests as http
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

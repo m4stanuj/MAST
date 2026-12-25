@@ -24,9 +24,15 @@ Task Chains (6 models, best-first):
   hinglish : NVIDIA/Sarvam-M → Gemini-Flash → Groq → Cerebras
 """
 
-import os, time, logging, json, hashlib, re, threading
-from typing import Optional
+import hashlib
+import json
+import logging
+import os
+import re
+import threading
+import time
 from pathlib import Path
+from typing import Optional
 
 log = logging.getLogger("llm_fallback")
 
@@ -76,7 +82,7 @@ def _load_keys(prefix: str) -> list:
     return [k for k in keys if k and not (k in seen or seen.add(k))]
 
 def _load_smart_keys() -> dict:
-    _UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.I)
+    _UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.IGNORECASE)
     smart = {}
     for i in range(1, 30):
         k = os.getenv(f"SMART_KEY_{i}", "").strip()

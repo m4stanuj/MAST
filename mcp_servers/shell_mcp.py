@@ -3,15 +3,15 @@ shell_mcp.py — OpenWork Shell/Terminal MCP Server v1.0
 Run shell commands, Python snippets, check programs, manage processes.
 Place in: C:/Users/<user>/.config/opencode/shell_mcp.py
 """
-import sys, os, json, subprocess
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 # ── reuse existing base ────────────────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import (
-    mcp_send, mcp_respond, mcp_error,
-    mcp_initialize, mcp_loop, get_config_dir
-)
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_send
+
 
 def _log(m): print(f"[shell_mcp] {m}", file=sys.stderr, flush=True)
 

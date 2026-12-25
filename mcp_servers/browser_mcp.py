@@ -11,7 +11,9 @@ v2 change: rewritten from the low-level `mcp.server.Server` + `@app.tool()` mix
 (which broke on the mcp 2.x SDK) to the same plain stdio JSON-RPC pattern used by
 memory/shell/file/research servers. No dependency on the `mcp` package version.
 """
-import sys, os, json, asyncio
+import asyncio
+import os
+import sys
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or os.path.expanduser("~/.config/opencode"))
@@ -19,7 +21,7 @@ _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CON
 # Import hardened base FIRST (sets up stdout UTF-8, signal handlers)
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import mcp_send, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list, mcp_loop
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
 
 BROWSER_TIMEOUT = int(os.getenv("BROWSER_TIMEOUT", "120"))  # seconds
 

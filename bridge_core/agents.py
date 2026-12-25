@@ -25,14 +25,17 @@ Included Agents:
   planner     — Project planning, task breakdown
 """
 
-import os, re, json, time, threading
-from typing import Optional, Dict, List, Callable, Any
+import json
+import os
+import re
+import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from typing import Dict, List, Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def _brain(prompt: str, task_type: str = "chat", system: str = "", max_tokens: int = 2000) -> str:
-    from brain import brain_quick, brain_call
+    from brain import brain_call, brain_quick
     if system:
         result = brain_call(
             messages=[{"role": "user", "content": prompt}],
@@ -268,7 +271,6 @@ def switch_agent(agent_id: str) -> str:
         available = ", ".join(AGENTS.keys())
         return f"Agent '{agent_id}' not found. Available: {available}"
     with _agent_lock:
-        old = _current_agent
         _current_agent = agent_id
     agent = AGENTS[agent_id]
     return f"{agent['emoji']} Switched to {agent['name']} mode"
@@ -283,8 +285,19 @@ def plan_execute_verify(goal: str, max_iterations: int = 3) -> str:
     Full Plan→Execute→Verify loop.
     Keeps refining until goal is achieved or max_iterations hit.
     """
-    from tools import ALL_TOOLS, call_tool
-    from memory import remember_task
+    try:
+        from memory import remember_task
+    except ImportError:
+        def remember_task(*_args, **_kwargs):
+            return None
+
+    try:
+        from tools import ALL_TOOLS, call_tool
+    except ImportError:
+        ALL_TOOLS = {}
+
+        def call_tool(name: str, **_kwargs) -> str:
+            return f"Tool '{name}' unavailable (tools module not installed)"
 
     history = []
     for iteration in range(1, max_iterations + 1):

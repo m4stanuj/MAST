@@ -16,7 +16,10 @@ Tools:
   sched_status  — Scheduler health + next run times
   sched_parse   — Parse time string only (no schedule creation)
 """
-import sys, os, json, time
+import json
+import os
+import sys
+import time
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or os.path.expanduser("~/.config/opencode"))
@@ -40,7 +43,8 @@ for c in _BRIDGE_CANDIDATES:
         except Exception:
             pass
 
-from _mcp_base import mcp_loop, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
+
 
 def _log(m): print(f"[scheduler_mcp] {m}", file=sys.stderr, flush=True)
 if _sched_mod:

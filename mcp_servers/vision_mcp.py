@@ -35,7 +35,6 @@ Changes from v6:
   - No behavioral changes to screenshot, coordinate scaling, fallback, pyautogui
 """
 
-import asyncio
 import base64
 import json
 import os
@@ -45,8 +44,8 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 
 from io import BytesIO
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
+
+from mcp.server.fastmcp import FastMCP
 
 try:
     import requests
@@ -66,7 +65,7 @@ VISION_MODEL = os.getenv("VISION_MODEL", "qwen3-vl-fast")
 SCREEN_W     = int(os.getenv("SCREEN_W", "1920"))
 SCREEN_H     = int(os.getenv("SCREEN_H", "1080"))
 
-app = Server("vision-qwen")
+app = FastMCP("vision-qwen")
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -300,16 +299,16 @@ async def vision_health_check() -> str:
             status.append(f"   Models available: {models or 'NONE (normal for llama-server — model is loaded at startup)'}")
             status.append(f"   Configured VISION_MODEL: {VISION_MODEL}")
             # llama-server doesn't always return model list — test a real call
-            status.append(f"   ℹ️  To verify vision: run screen_analyze tool with a test question")
-            status.append(f"   ℹ️  If you see image-related errors, check --mmproj flag in your start command")
+            status.append("   ℹ️  To verify vision: run screen_analyze tool with a test question")
+            status.append("   ℹ️  If you see image-related errors, check --mmproj flag in your start command")
         except requests.exceptions.ConnectionError:
             status.append(f"❌ llama-server offline (not running at {LLAMA_URL})")
-            status.append(f"   Fix — start it like this:")
-            status.append(f"     llama-server.exe \\")
-            status.append(f"       --model   models/qwen3-vl-7b-q4.gguf \\")
-            status.append(f"       --mmproj  models/qwen3-vl-7b-mmproj.gguf \\")
-            status.append(f"       --port    8080 \\")
-            status.append(f"       --n-gpu-layers 35")
+            status.append("   Fix — start it like this:")
+            status.append("     llama-server.exe \\")
+            status.append("       --model   models/qwen3-vl-7b-q4.gguf \\")
+            status.append("       --mmproj  models/qwen3-vl-7b-mmproj.gguf \\")
+            status.append("       --port    8080 \\")
+            status.append("       --n-gpu-layers 35")
         except Exception as e:
             status.append(f"❌ llama-server error: {e}")
 
@@ -347,14 +346,9 @@ async def vision_health_check() -> str:
 
 # ── Entry point ───────────────────────────────────────────────────────────────
 
-async def main():
-    async with stdio_server() as (r, w):
-        await app.run(r, w, app.create_initialization_options())
-
-
 if __name__ == "__main__":
     try:
-        asyncio.run(main())
+        app.run()
     except (KeyboardInterrupt, SystemExit):
         pass
     except (BrokenPipeError, EOFError, OSError):

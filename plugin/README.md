@@ -13,9 +13,9 @@ Why this exists:
 
 ## Install
 
-1. Start the M4ST mesh server (from the M4STCLAW repo):
+1. Start / bootstrap the M4ST stack:
    ```
-   python start.py
+   python bootstrap.py
    ```
 2. In OpenWork: **Settings → Extensions → Install a plugin from GitHub** →
    ```
