@@ -1,5 +1,15 @@
 # CHANGELOG / FIXES
 
+## [v2.0.0] - 2026-12-16
+
+### Fixed
+- **3-Tier Memory (`bridge_core/memory_3tier.py`)**: Fixed `NameError` in `recall_search()` where `_chroma_collection` was referenced instead of `_chroma_col`.
+- **Cross-Platform MCP Installer Paths (`mcp_servers/file_mcp.py`, `mcp_servers/notify_mcp.py`)**: Replaced hardcoded `C:/Users/{username}/...` paths with `Path.home()`.
+
+### Infrastructure
+- **Version Sync**: Synced `.claude-plugin/plugin.json` and `plugin/.claude-plugin/plugin.json` to `2.0.0` (matching `pyproject.toml`).
+- **CI Linting**: Expanded `.github/workflows/ci.yml` ruff check to cover `bootstrap.py bridge_core mcp_servers tests`.
+
 ## [v1.0.2] - 2026-05-29
 
 ### Added
