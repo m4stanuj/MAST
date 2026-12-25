@@ -21,9 +21,15 @@ Prerequisites:
 AUTHORIZED USE ONLY — Always have written permission.
 """
 
-import os, sys, json, time, subprocess, socket, re
-from typing import Dict, Any, Optional
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
 from pathlib import Path
+from typing import Any, Dict
 
 ROOT = Path(__file__).parent.parent
 
@@ -171,7 +177,8 @@ def recon_dns(domain: str) -> Dict[str, Any]:
         if ns_list:
             ns = str(ns_list[0]).rstrip(".")
             try:
-                import dns.zone, dns.query
+                import dns.query
+                import dns.zone
                 zone = dns.zone.from_xfr(dns.query.xfr(ns, domain, timeout=5))
                 result["zone_transfer"] = f"SUCCESS — {len(list(zone.nodes.keys()))} records"
             except Exception:
@@ -267,19 +274,19 @@ def recon_summary(target: str) -> Dict[str, Any]:
     is_ip = bool(re.match(r"^\d+\.\d+\.\d+\.\d+$", target))
 
     if not is_ip:
-        print(f"[RECON] WHOIS...", flush=True)
+        print("[RECON] WHOIS...", flush=True)
         results["whois"] = recon_whois(target)
-        print(f"[RECON] DNS...", flush=True)
+        print("[RECON] DNS...", flush=True)
         results["dns"] = recon_dns(target)
-        print(f"[RECON] Subdomains...", flush=True)
+        print("[RECON] Subdomains...", flush=True)
         results["subdomains"] = recon_subfinder(target, timeout=20)
 
-    print(f"[RECON] Port scan...", flush=True)
+    print("[RECON] Port scan...", flush=True)
     results["portscan"] = recon_portscan(target, mode="quick")
 
     # Shodan if key available
     if _cfg("SHODAN_API_KEY"):
-        print(f"[RECON] Shodan...", flush=True)
+        print("[RECON] Shodan...", flush=True)
         results["shodan"] = recon_shodan(target)
 
     # Final AI synthesis

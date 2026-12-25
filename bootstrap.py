@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import platform
 import shutil
 import sys
@@ -17,25 +16,25 @@ MCP_DIR = REPO_ROOT / "mcp_servers"
 SKILLS_DIR = REPO_ROOT / "skills"
 RULES_TEMPLATE = REPO_ROOT / "templates" / "AGENTS.md"
 
+UTILITY_SCRIPTS = {"safety", "llm_fallback", "mcp_doctor", "setup_mcp"}
+
 CORE_MCPS = [
     "memory_mcp",
     "file_mcp",
     "shell_mcp",
     "skills_mcp",
-    "llm_fallback",
     "task_router_mcp",
-    "mcp_doctor",
 ]
 
 PROFILE_MCPS: dict[str, list[str]] = {
     "core": CORE_MCPS,
     "web": CORE_MCPS + ["browser_mcp", "scrapling_mcp", "research_mcp"],
     "media": CORE_MCPS + ["vision_mcp", "notify_mcp", "kairocut_mcp"],
-    "security": CORE_MCPS + ["pentest_mcp", "safety"],
+    "security": CORE_MCPS + ["pentest_mcp"],
     "full": sorted(
         p.stem
         for p in MCP_DIR.glob("*.py")
-        if not p.name.startswith("_")
+        if not p.name.startswith("_") and p.stem not in UTILITY_SCRIPTS
     ),
 }
 
@@ -68,6 +67,8 @@ def resolve_mcps(profile: str) -> list[Path]:
     names = PROFILE_MCPS[profile]
     resolved: list[Path] = []
     for name in names:
+        if name in UTILITY_SCRIPTS:
+            continue
         candidate = MCP_DIR / f"{name}.py"
         if candidate.is_file():
             resolved.append(candidate)
