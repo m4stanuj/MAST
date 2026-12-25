@@ -62,7 +62,7 @@ python -m compileall mcp_servers bridge_core
 If you add tests:
 
 ```bash
-pytest tests -q
+python -m pytest tests -q
 ```
 
 ## Commit Style
