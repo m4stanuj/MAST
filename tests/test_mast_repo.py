@@ -19,7 +19,8 @@ def test_core_files_and_counts() -> None:
 
     assert len(mcp_modules) == 21
     assert len(skill_files) == 28
-    assert len(bridge_modules) == 14
+    assert len(bridge_modules) == 15
+    assert ROOT / "bridge_core" / "task_queue.py" in bridge_modules
 
 
 def test_json_configs_valid() -> None:
