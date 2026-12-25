@@ -16,7 +16,14 @@ MCPs covered:
   notify, browser, scrapling, vision, composio
 """
 
-import sys, os, json, subprocess, importlib.util, time, re, shutil, threading
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 # ── Config ─────────────────────────────────────────────────────────────
@@ -178,7 +185,7 @@ def _check_dep(import_name):
 # ─────────────────────────────────
 def setup_memory():
     header("MEMORY MCP SETUP")
-    print(f"  3-Tier memory: Core + Recall + ChromaDB (archival vector search)")
+    print("  3-Tier memory: Core + Recall + ChromaDB (archival vector search)")
     print()
 
     section("Dependency Check")
@@ -220,7 +227,7 @@ def setup_memory():
 # ─────────────────────────────────
 def setup_research():
     header("RESEARCH MCP SETUP")
-    print(f"  Web research, DuckDuckGo search, Wikipedia, URL fetch")
+    print("  Web research, DuckDuckGo search, Wikipedia, URL fetch")
     print()
 
     section("Dependency Check")
@@ -253,7 +260,7 @@ def setup_research():
 # ─────────────────────────────────
 def setup_skills():
     header("SKILLS MCP SETUP")
-    print(f"  Skill library — no external deps needed")
+    print("  Skill library — no external deps needed")
     print()
     section("Status")
 
@@ -268,13 +275,13 @@ def setup_skills():
 
 def setup_react():
     header("REACT MCP SETUP")
-    print(f"  React component generator — no external deps")
+    print("  React component generator — no external deps")
     print()
     ok("React MCP ready — no setup needed!")
 
 def setup_shell():
     header("SHELL MCP SETUP")
-    print(f"  Shell command executor — no external deps")
+    print("  Shell command executor — no external deps")
     print()
     warn("Shell MCP powerful hai — sirf trusted environments mein use karo")
     ok("Shell MCP ready — no setup needed!")
@@ -284,7 +291,7 @@ def setup_shell():
 # ─────────────────────────────────
 def setup_file():
     header("FILE MCP SETUP")
-    print(f"  File read/write/search, archives, images, Office docs")
+    print("  File read/write/search, archives, images, Office docs")
     print()
 
     OPTIONAL_DEPS = [
@@ -331,7 +338,7 @@ def setup_file():
 # ─────────────────────────────────
 def setup_notify():
     header("NOTIFY MCP SETUP")
-    print(f"  Windows toast notifications with animation")
+    print("  Windows toast notifications with animation")
     print()
     print(f"  {dim('Backend priority: winotify > plyer > win10toast > PowerShell > print')}")
     print()
@@ -378,14 +385,13 @@ def setup_notify():
 # ─────────────────────────────────
 def setup_browser():
     header("BROWSER MCP SETUP")
-    print(f"  AI browser agent — navigate, click, fill forms, extract data")
+    print("  AI browser agent — navigate, click, fill forms, extract data")
     print()
     print(f"  {dim('Uses browser_use library + Playwright Chromium')}")
     print()
 
     section("Dependency Check")
     bu_ok  = _pkg_installed("browser_use")
-    pw_ok  = _pkg_installed("playwright")
 
     print(f"  {_check_dep('browser_use')} browser-use")
     print(f"  {_check_dep('playwright')} playwright")
@@ -448,7 +454,7 @@ def setup_browser():
 # ─────────────────────────────────
 def setup_scrapling():
     header("SCRAPLING MCP SETUP")
-    print(f"  Anti-bot web scraper — bypasses Cloudflare, extracts clean text")
+    print("  Anti-bot web scraper — bypasses Cloudflare, extracts clean text")
     print()
 
     section("Dependency Check")
@@ -499,7 +505,7 @@ def setup_scrapling():
 # ─────────────────────────────────
 def setup_vision():
     header("VISION MCP SETUP")
-    print(f"  Screenshot + Vision AI — llama-server backend (local GGUF)")
+    print("  Screenshot + Vision AI — llama-server backend (local GGUF)")
     print()
     print(f"  {dim('Backend: llama-server (llama.cpp) — NOT Ollama')}")
     print(f"  {dim('Models:  Qwen3-VL 7B, LLaVA, InternVL, Moondream, etc.')}")
@@ -564,7 +570,7 @@ def setup_vision():
         llama_manual = _ask("llama-server.exe ka path enter karo (ya Enter to skip)")
         if llama_manual and Path(llama_manual).exists():
             _set_mcp_env("vision-qwen", "LLAMA_EXE", llama_manual)
-            ok(f"Path saved!")
+            ok("Path saved!")
         else:
             warn("llama-server path set nahi hua — vision text-only fallback mode mein chalega")
 
@@ -585,7 +591,7 @@ def setup_vision():
             found_models.extend(list(mdir.glob("*vl*.gguf")) + list(mdir.glob("*llava*.gguf")) + list(mdir.glob("*vision*.gguf")) + list(mdir.glob("*qwen*vl*.gguf")))
 
     if found_models:
-        ok(f"Vision GGUF models found:")
+        ok("Vision GGUF models found:")
         for m in found_models[:5]:
             size_mb = m.stat().st_size // (1024*1024)
             print(f"    {cyan('►')} {m.name} {dim(f'({size_mb} MB)')}")
@@ -646,8 +652,8 @@ def setup_vision():
         llama_exe = _get_mcp_env("vision-qwen", "LLAMA_EXE") or "llama-server"
         bat_lines = [
             "@echo off",
-            f"rem OpenWork — Vision MCP llama-server launcher",
-            f"rem Auto-generated by setup_mcp.py",
+            "rem OpenWork — Vision MCP llama-server launcher",
+            "rem Auto-generated by setup_mcp.py",
             "",
             f'set MODEL={selected}',
             f'set MMPROJ={mmproj_path}',
@@ -656,15 +662,15 @@ def setup_vision():
             "",
             "echo Starting llama-server for Vision MCP...",
             f'"{llama_exe}" ^',
-            f'  --model %MODEL% ^',
+            '  --model %MODEL% ^',
         ]
         if mmproj_path:
-            bat_lines.append(f'  --mmproj %MMPROJ% ^')
+            bat_lines.append('  --mmproj %MMPROJ% ^')
         bat_lines += [
-            f'  --port %PORT% ^',
-            f'  --n-gpu-layers %GPU_LAYERS% ^',
-            f'  --ctx-size 4096 ^',
-            f'  --host 0.0.0.0',
+            '  --port %PORT% ^',
+            '  --n-gpu-layers %GPU_LAYERS% ^',
+            '  --ctx-size 4096 ^',
+            '  --host 0.0.0.0',
             "",
             "pause",
         ]
@@ -684,7 +690,7 @@ def setup_vision():
 # ─────────────────────────────────
 def setup_composio():
     header("COMPOSIO MCP SETUP")
-    print(f"  300+ app integrations — Gmail, GitHub, Notion, Slack, etc.")
+    print("  300+ app integrations — Gmail, GitHub, Notion, Slack, etc.")
     print()
     print(f"  {dim('Free tier: composio.dev — 10k actions/month')}")
     print()
@@ -791,9 +797,7 @@ def show_status():
         some_ok   = any(ok_ for _, ok_ in dep_results) if dep_results else True
         no_deps   = len(dep_results) == 0
 
-        if no_deps:
-            health = green("● READY")
-        elif all_ok:
+        if no_deps or all_ok:
             health = green("● READY")
         elif d["optional"] and some_ok:
             health = yellow("◑ PARTIAL")
@@ -829,7 +833,7 @@ def show_status():
     if OC.exists():
         ok(f"Found: {cyan(str(OC))}")
     else:
-        err(f"NOT FOUND: {str(OC)}")
+        err(f"NOT FOUND: {OC!s}")
         info("Run install.ps1 to create it")
 
     # Vision extra status
@@ -973,7 +977,7 @@ def main():
     else:
         err(f"Unknown MCP: {cmd!r}")
         print(f"  Available: {', '.join(SETUP_FNS.keys())}")
-        print(f"  Usage: python setup_mcp.py [mcp_name | all | status]")
+        print("  Usage: python setup_mcp.py [mcp_name | all | status]")
         sys.exit(1)
 
 

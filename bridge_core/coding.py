@@ -14,9 +14,13 @@ Write → Run → Fix loop. Iterates until code works or max_retries hit.
   ✅ Diff-based patch apply
 """
 
-import os, re, json, time, subprocess, sys, shutil, tempfile, threading
-from pathlib import Path
-from typing import Optional, Dict, List, Tuple
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from typing import Dict, List, Optional, Tuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -473,7 +477,7 @@ def t_code_review(code: str) -> str:
     
     sec_summary = ""
     if security["issues"]:
-        sec_summary = f"\n\n🔐 Security Issues Found:\n" + "\n".join(
+        sec_summary = "\n\n🔐 Security Issues Found:\n" + "\n".join(
             f"  [{i['severity']}] {i['type']}" for i in security["issues"]
         )
     return f"📝 Code Review ({lang}):\n{review}{sec_summary}"
