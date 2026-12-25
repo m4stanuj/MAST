@@ -11,17 +11,18 @@ Examples:
   "jab battery 20% ho tab alert karo"
 
 2026 Upgrades over M4ST v6:
-  ✅ APScheduler (replaces raw threading)
-  ✅ Condition-based triggers (battery, CPU, time-of-day)
+  - Single-process polling thread
+  - Interrupted dispatches require review
   ✅ Missed schedule recovery
   ✅ Persistent storage (schedules.json)
   ✅ Hinglish time parsing (improved)
-  ✅ OpenClaw heartbeat integration
+  - Callbacks run outside the schedule lock
 """
 
 import json
 import os
 import re
+import tempfile
 import threading
 import time
 from datetime import datetime, timedelta
@@ -191,58 +192,82 @@ class SmartScheduler:
         try:
             with open(SCHEDULE_FILE, encoding="utf-8") as f:
                 self._schedules = json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
+        except FileNotFoundError:
             self._schedules = {}
+        # Unknown outcome after interruption. Never repeat an external
+        # effect or route a callback to the bridge after a restart.
+        for job in self._schedules.values():
+            if job.get("status") == "running":
+                job.update(active=False, status="interrupted")
 
     def _save(self):
-        with open(SCHEDULE_FILE, "w", encoding="utf-8") as f:
-            json.dump(self._schedules, f, indent=2, ensure_ascii=False)
+        directory = os.path.dirname(os.path.abspath(SCHEDULE_FILE))
+        temp = tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=directory, delete=False
+        )
+        try:
+            with temp:
+                json.dump(self._schedules, temp, indent=2, ensure_ascii=False)
+                temp.flush()
+                os.fsync(temp.fileno())
+            os.replace(temp.name, SCHEDULE_FILE)
+        finally:
+            if os.path.exists(temp.name):
+                os.unlink(temp.name)
 
     def _run_loop(self):
-        print("[SCHED] ✅ Scheduler running")
-        while self._running:
-            now = time.time()
+        while self._running and self._thread is threading.current_thread():
             with self._lock:
-                for sid, sched in list(self._schedules.items()):
-                    if not sched.get("active", True):
-                        continue
-                    next_run = sched.get("next_run", 0)
-                    if now >= next_run:
-                        self._execute(sid, sched)
-            time.sleep(10)  # Check every 10 seconds
+                ids = list(self._schedules)
+            for sid in ids:
+                if not self._running or self._thread is not threading.current_thread():
+                    break
+                self._execute(sid)
+            time.sleep(10)
 
-    def _execute(self, sid: str, sched: Dict):
-        """Execute a scheduled task."""
-        task = sched.get("task", "")
-        print(f"[SCHED] 🔔 Running: {task}")
-        # Call registered callback
-        cb = self._callbacks.get(sid)
-        if cb:
-            try:
-                cb(task)
-            except Exception as e:
-                print(f"[SCHED] Callback error: {e}")
-        else:
-            # Default: POST to M4STCLAW bridge
-            try:
+    def _execute(self, sid: str):
+        with self._lock:
+            job = self._schedules.get(sid)
+            if not job or not job.get("active", True) or job.get("status") == "running":
+                return
+            if job.get("next_run", 0) > time.time():
+                return
+            job["status"] = "running"
+            self._save()
+            callback = self._callbacks.get(sid)
+            task = job.get("task", "")
+
+        status = "succeeded"
+        try:
+            if callback is not None:
+                callback(task)
+            elif job.get("requires_callback"):
+                status = "missing_callback"
+            else:
                 import requests
-                requests.post(
+                response = requests.post(
                     "http://localhost:5000/chat",
                     json={"message": task, "task_type": "auto", "save_to_memory": False},
-                    timeout=30,
+                    timeout=30, allow_redirects=False,
                 )
-            except Exception as e:
-                print(f"[SCHED] Bridge call error: {e}")
-        # Calculate next run
-        recurrence = sched.get("recurrence")
-        if recurrence:
-            self._schedules[sid]["next_run"] = self._next_run(recurrence)
-        else:
-            # One-time — deactivate
-            self._schedules[sid]["active"] = False
-        self._schedules[sid]["last_run"] = time.time()
-        self._schedules[sid]["run_count"] = sched.get("run_count", 0) + 1
-        self._save()
+                if not 200 <= response.status_code < 300:
+                    status = "failed"
+        except Exception:
+            status = "failed"
+
+        with self._lock:
+            job["status"] = status
+            job["last_attempt"] = time.time()
+            if status == "succeeded":
+                job["last_run"] = job["last_attempt"]
+                job["run_count"] = job.get("run_count", 0) + 1
+            else:
+                job["failure_count"] = job.get("failure_count", 0) + 1
+            if job.get("recurrence") and status != "missing_callback":
+                job["next_run"] = self._next_run(job["recurrence"])
+            else:
+                job["active"] = False
+            self._save()
 
     def _next_run(self, recurrence: str) -> float:
         """Calculate next run timestamp from recurrence string."""
@@ -291,6 +316,7 @@ class SmartScheduler:
             "recurrence": recurrence,
             "active": True,
             "run_count": 0,
+            "requires_callback": callback is not None,
             "created": time.time(),
             "last_run": None,
         }
@@ -315,34 +341,55 @@ class SmartScheduler:
 
     def list_schedules(self) -> str:
         """List all active schedules."""
-        active = [s for s in self._schedules.values() if s.get("active")]
-        if not active:
+        with self._lock:
+            visible = [dict(s) for s in self._schedules.values()
+                       if s.get("active") or s.get("status") in
+                       {"failed", "interrupted", "missing_callback"}]
+        if not visible:
             return "📅 No active schedules"
-        lines = [f"📅 Active Schedules ({len(active)}):"]
-        for s in active:
-            next_dt = datetime.fromtimestamp(s["next_run"]).strftime("%d %b %H:%M")
-            recur = f" | {s['recurrence']}" if s.get("recurrence") else ""
-            lines.append(f"  [{s['id']}] {s['task'][:40]} → {next_dt}{recur}")
+        lines = ["📅 Scheduled tasks and failures"]
+        for job in visible:
+            when = datetime.fromtimestamp(job["next_run"]).strftime("%d %b %H:%M")
+            status = job.get("status", "pending")
+            next_run = f" → {when}" if job.get("active") else " (paused)"
+            lines.append(f"  [{job['id']}] {job['task'][:40]} · {status}{next_run}")
         return "\n".join(lines)
 
     def start(self):
         """Start the scheduler background thread."""
-        self._running = True
-        self._thread = threading.Thread(target=self._run_loop, daemon=True, name="Scheduler")
-        self._thread.start()
+        with self._lock:
+            self._running = True
+            if self._thread and self._thread.is_alive():
+                return
+            self._thread = threading.Thread(target=self._worker, daemon=True, name="Scheduler")
+            self._thread.start()
+
+    def _worker(self):
+        try:
+            self._run_loop()
+        finally:
+            with self._lock:
+                if self._thread is threading.current_thread():
+                    self._thread = None
+                    self._running = False
 
     def stop(self):
-        self._running = False
+        with self._lock:
+            self._running = False
+            self._thread = None
 
 
 # Global scheduler instance
 _scheduler: Optional[SmartScheduler] = None
 
+_scheduler_lock = threading.Lock()
+
 def get_scheduler() -> SmartScheduler:
     global _scheduler
-    if _scheduler is None:
-        _scheduler = SmartScheduler()
-        _scheduler.start()
+    with _scheduler_lock:
+        if _scheduler is None:
+            _scheduler = SmartScheduler()
+            _scheduler.start()
     return _scheduler
 
 
