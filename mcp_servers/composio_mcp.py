@@ -10,14 +10,21 @@ Setup:
   4. Run: pip install composio-core
   5. Auth apps: python composio_mcp.py --auth gmail
 """
-import sys, os, json
+import json
+import os
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from _mcp_base import (
-    mcp_send, mcp_respond, mcp_error,
-    mcp_initialize, mcp_loop, mcp_tools_list
+    mcp_error,
+    mcp_initialize,
+    mcp_loop,
+    mcp_respond,
+    mcp_send,
+    mcp_tools_list,
 )
+
 
 def _log(m): print(f"[composio_mcp] {m}", file=sys.stderr, flush=True)
 
@@ -123,7 +130,6 @@ def _t_composio_list_actions(a):
     app = a.get("app", "").strip().upper()
     if not app: return "Error: app name required"
     try:
-        from composio import App
         actions = client.get_tools(apps=[app])
         lines = [f"Actions for {app}:"]
         for act in actions[:30]:  # limit to 30

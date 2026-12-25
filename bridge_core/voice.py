@@ -17,9 +17,15 @@ Components:
   t_wake_word    — toggle wake word detection
 """
 
-import os, io, time, queue, threading, base64, re, wave, tempfile
-from typing import Optional, Callable
-from pathlib import Path
+import io
+import os
+import queue
+import re
+import tempfile
+import threading
+import time
+import wave
+from typing import Callable, Optional
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -101,8 +107,8 @@ class TTSEngine:
 
         # gTTS fallback
         try:
-            from gtts import gTTS
             import pygame
+            from gtts import gTTS
             tts = gTTS(text=text[:500], lang="hi" if _has_hindi(text) else "en", slow=False)
             with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
                 tts.save(f.name)
@@ -156,7 +162,6 @@ class STTEngine:
         """Record audio from microphone."""
         try:
             import pyaudio
-            import numpy as np
             pa = pyaudio.PyAudio()
             stream = pa.open(
                 format=pyaudio.paInt16,
@@ -232,9 +237,8 @@ class STTEngine:
         try:
             import speech_recognition as sr
             recognizer = sr.Recognizer()
-            with io.BytesIO(audio_bytes) as f:
-                with sr.AudioFile(f) as source:
-                    audio = recognizer.record(source)
+            with io.BytesIO(audio_bytes) as f, sr.AudioFile(f) as source:
+                audio = recognizer.record(source)
             return recognizer.recognize_google(audio, language=self.language)
         except Exception as e:
             print(f"[VOICE] SpeechRecognition error: {e}")
@@ -272,11 +276,11 @@ class WakeWordDetector:
 
     def _init_vosk(self) -> bool:
         try:
-            from vosk import Model, KaldiRecognizer
+            from vosk import Model
             model_path = os.path.join(ROOT, "data", "vosk-model")
             if not os.path.exists(model_path):
                 print(f"[WAKE] Vosk model not found at {model_path}")
-                print(f"[WAKE] Download: https://alphacephei.com/vosk/models (vosk-model-small-en-us)")
+                print("[WAKE] Download: https://alphacephei.com/vosk/models (vosk-model-small-en-us)")
                 return False
             self._vosk_model = Model(model_path)
             print("[WAKE] ✅ Vosk model loaded")
@@ -290,8 +294,10 @@ class WakeWordDetector:
 
     def _listen_vosk(self):
         """Continuous listening with Vosk."""
+        import json as _json
+
+        import pyaudio
         from vosk import KaldiRecognizer
-        import pyaudio, json as _json
         rec = KaldiRecognizer(self._vosk_model, 16000)
         pa = pyaudio.PyAudio()
         stream = pa.open(
@@ -306,7 +312,7 @@ class WakeWordDetector:
                 result = _json.loads(rec.Result())
                 text = result.get("text", "").lower()
                 if any(w in text for w in WAKE_WORDS):
-                    print(f"[WAKE] 🔥 Wake word detected!")
+                    print("[WAKE] 🔥 Wake word detected!")
                     if self._callback:
                         self._callback()
         stream.stop_stream()
@@ -314,9 +320,10 @@ class WakeWordDetector:
 
     def _listen_energy(self):
         """Fallback: energy-based detection, then Whisper check."""
-        import pyaudio
-        import struct
         import math
+        import struct
+
+        import pyaudio
         pa = pyaudio.PyAudio()
         stream = pa.open(
             format=pyaudio.paInt16, channels=1, rate=16000,
