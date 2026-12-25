@@ -95,6 +95,8 @@ class TaskReliabilityTests(unittest.TestCase):
         result = heal.heal_and_run("t_email_send", {}, tool)
         self.assertEqual(result[1:], (False, 1))
         tool.assert_called_once()
+        self.assertEqual(heal.get_healing_stats()["total"], 1)
+        self.assertEqual(heal.get_healing_stats()["success_rate"], 0)
 
     def test_suggestion_cannot_turn_another_tool_into_delivery(self):
         tool = Mock(return_value="ERROR: mystery")
@@ -102,3 +104,38 @@ class TaskReliabilityTests(unittest.TestCase):
             result = heal.heal_and_run("read", {}, tool)
         self.assertEqual(result[1:], (False, 1))
         tool.assert_called_once()
+        self.assertEqual(heal.get_healing_stats()["total"], 1)
+        self.assertEqual(heal.get_healing_stats()["success_rate"], 0)
+
+    def test_failed_claim_can_be_retried_after_storage_recovers(self):
+        callback = Mock()
+        self.runner._callbacks["one"] = callback
+        before = self.job.copy()
+        with self.assertLogs(level="ERROR"), patch.object(
+            sched.os, "replace", side_effect=OSError
+        ):
+            self.runner._execute("one")
+        callback.assert_not_called()
+        self.assertEqual(self.job, before)
+        self.runner._execute("one")
+        callback.assert_called_once()
+        self.assertEqual(self.job["run_count"], 1)
+
+    def test_failed_outcome_snapshot_never_replays_delivery(self):
+        callback = Mock()
+        self.runner._callbacks["one"] = callback
+        save = self.runner._save
+        with self.assertLogs(level="ERROR"), patch.object(
+            self.runner, "_save", side_effect=[None, OSError()]
+        ) as persist:
+            # Persist the initial running state, then fail on the outcome.
+            def first_only():
+                if persist.call_count == 1:
+                    return save()
+                raise OSError("storage unavailable")
+            persist.side_effect = first_only
+            self.runner._execute("one")
+        self.runner._execute("one")
+        callback.assert_called_once()
+        self.assertEqual(self.job["status"], "interrupted")
+        self.assertIn("interrupted", sched.SmartScheduler().list_schedules())

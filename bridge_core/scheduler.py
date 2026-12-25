@@ -20,6 +20,7 @@ Examples:
 """
 
 import json
+import logging
 import os
 import re
 import tempfile
@@ -232,8 +233,15 @@ class SmartScheduler:
                 return
             if job.get("next_run", 0) > time.time():
                 return
+            previous = job.copy()
             job["status"] = "running"
-            self._save()
+            try:
+                self._save()
+            except OSError:
+                job.clear()
+                job.update(previous)
+                logging.exception("Cannot persist dispatch for %s, deferring", sid)
+                return
             callback = self._callbacks.get(sid)
             task = job.get("task", "")
 
@@ -267,7 +275,12 @@ class SmartScheduler:
                 job["next_run"] = self._next_run(job["recurrence"])
             else:
                 job["active"] = False
-            self._save()
+            try:
+                self._save()
+            except OSError:
+                # Delivery might have happened. Never retry an unknown outcome.
+                job.update(status="interrupted", active=False)
+                logging.exception("Cannot persist outcome for %s, paused", sid)
 
     def _next_run(self, recurrence: str) -> float:
         """Calculate next run timestamp from recurrence string."""

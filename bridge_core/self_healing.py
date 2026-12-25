@@ -197,6 +197,8 @@ def heal_and_run(
     Returns:
         (result_str, success_bool, attempts_used)
     """
+    if max_attempts < 1:
+        raise ValueError('max_attempts must be positive')
     current_tool = tool_name
     current_args = dict(args)
     last_error   = ""
@@ -224,7 +226,7 @@ def heal_and_run(
         # These tools may have completed before a timeout. A retry or an
         # automatic channel change can deliver the same message twice.
         if current_tool in _DELIVERY_TOOLS:
-            return last_error, False, attempt
+            break
 
         # Notify caller
         if on_retry:
@@ -257,7 +259,7 @@ def heal_and_run(
             new_args = fix.get("new_args", current_args)
             # Validate suggested tool actually exists before switching
             if new_tool in _DELIVERY_TOOLS:
-                return last_error, False, attempt
+                break
             if not _tool_exists(new_tool):
                 print(f"[HEAL] Suggested tool '{new_tool}' not found — skipping")
             elif new_tool != current_tool or new_args != current_args:
@@ -272,7 +274,7 @@ def heal_and_run(
     # All attempts failed
     _save_healing_entry(tool_name, classify_error_type(last_error),
                         current_tool, current_args, False)
-    return last_error, False, max_attempts
+    return last_error, False, attempt
 
 # ── Healing stats ─────────────────────────────────────────────────────
 def get_healing_stats() -> dict:
