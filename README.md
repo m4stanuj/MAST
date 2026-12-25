@@ -91,6 +91,8 @@ Choose a lean profile so smaller/faster models don't drown in tool schemas:
 
 ## Demos
 
+Run `python -m bridge_core.task_queue --drill` to verify local checkpoint recovery and snapshot restoration. See the [queue guide](docs/local-task-queue.md) for worker and privacy boundaries.
+
 Run the offline-safe quickstart demo (exercises `bootstrap.py --dry-run`, capability profile resolution, and the MCP server/tool registry without modifying host configs):
 
 ```bash
