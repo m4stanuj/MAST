@@ -13,14 +13,19 @@ Tools:
   task_chat       — Full chat with SOUL persona + task routing
   task_skill_run  — Find and replay a learned skill
 """
-import sys, os, json, time, re
+import json
+import os
+import re
+import sys
+import time
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
 
-from _mcp_base import mcp_loop, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
+
 
 def _log(m): print(f"[task_router] {m}", file=sys.stderr, flush=True)
 

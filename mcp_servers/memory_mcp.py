@@ -3,7 +3,14 @@
 memory_mcp.py — OpenWork 3-Tier Memory MCP Server v8
 Uses hardened _mcp_base loop (BrokenPipe/EOF safe).
 """
-import sys, os, json, time, re, threading, hashlib, atexit, copy
+import atexit
+import copy
+import hashlib
+import json
+import os
+import sys
+import threading
+import time
 from pathlib import Path
 
 _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CONFIG") or  os.path.expanduser("~/.config/opencode"))
@@ -11,7 +18,8 @@ _CONFIG_DIR = Path(os.environ.get("MAST_CONFIG") or os.environ.get("OPENWORK_CON
 # Import hardened base FIRST (sets up stdout UTF-8, signal handlers)
 sys.path.insert(0, str(_CONFIG_DIR))
 sys.path.insert(0, str(Path(__file__).parent))
-from _mcp_base import mcp_send, mcp_respond, mcp_error, mcp_initialize, mcp_tools_list, mcp_loop
+from _mcp_base import mcp_error, mcp_initialize, mcp_loop, mcp_respond, mcp_tools_list
+
 
 def _log(m): 
     try:

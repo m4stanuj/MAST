@@ -19,9 +19,13 @@ Prerequisites:
 AUTHORIZED USE ONLY — Always have written permission.
 """
 
-import os, json, subprocess, re, time, socket, sys
-from typing import Dict, Any, List, Optional
+import json
+import re
+import subprocess
+import sys
+import time
 from pathlib import Path
+from typing import Any, Dict, List
 
 ROOT = Path(__file__).parent.parent
 
@@ -218,7 +222,7 @@ def vuln_cve(cve_id: str) -> Dict[str, Any]:
         severity = None
         metrics = cve_data.get("metrics", {})
         for key in ["cvssMetricV31", "cvssMetricV30", "cvssMetricV2"]:
-            if key in metrics and metrics[key]:
+            if metrics.get(key):
                 cvss = metrics[key][0].get("cvssData", {})
                 score = cvss.get("baseScore")
                 severity = cvss.get("baseSeverity")
