@@ -22,11 +22,16 @@ Tier 3 — ARCHIVAL (ChromaDB semantic, unlimited)
   All past tasks, learned facts, project history
 """
 
-import os, json, time, re, threading, math, hashlib
-from pathlib import Path
-from datetime import datetime, timedelta
-from typing import List, Dict, Any, Optional, Tuple
+import hashlib
+import json
+import math
+import os
+import re
+import threading
+import time
 from collections import Counter
+from datetime import datetime
+from typing import Any, Dict, List
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
