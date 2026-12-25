@@ -63,7 +63,6 @@ TOOL_ALTERNATIVES = {
     "search_web":            ["t_research", "t_quick_fact", "t_tandem_web_search"],
     "t_research":            ["search_web", "t_tandem_read_page", "t_quick_fact"],
     "run_command":           ["t_run_python", "t_code_agent"],
-    "t_email_send":          ["t_telegram_send", "t_discord_send"],
     "t_twitter_post":        ["t_tandem_twitter_post"],
     "t_linkedin_post":       ["t_tandem_linkedin_post"],
     "t_whatsapp_send":       ["t_tandem_whatsapp_send"],
@@ -139,7 +138,7 @@ def _save_healing_entry(tool: str, error_type: str,
         "orig_tool":  tool,
         "error_type": error_type,
         "fix_tool":   fix_tool,
-        "fix_args":   fix_args,
+        # Arguments can contain credentials, recipients and private task data.
         "success":    success
     })
     # Keep last 200 entries
@@ -158,7 +157,7 @@ def get_known_fix(tool: str, error_type: str) -> Optional[dict]:
         if (entry["orig_tool"] == tool and
                 entry["error_type"] == error_type and
                 entry["success"]):
-            return {"new_tool": entry["fix_tool"], "new_args": entry["fix_args"],
+            return {"new_tool": entry["fix_tool"],
                     "explanation": "known fix from history"}
     return None
 
@@ -177,6 +176,13 @@ def _tool_exists(name: str) -> bool:
         return True  # Cache empty — optimistic, let run_tool handle it
     return name in _KNOWN_TOOLS
 
+_DELIVERY_TOOLS = {
+    "t_email_send", "t_telegram_send", "t_discord_send", "t_whatsapp_send",
+    "t_linkedin_post", "t_twitter_post", "t_tandem_linkedin_post",
+    "t_tandem_twitter_post", "t_tandem_whatsapp_send",
+}
+
+
 def heal_and_run(
     tool_name: str,
     args: dict,
@@ -191,6 +197,8 @@ def heal_and_run(
     Returns:
         (result_str, success_bool, attempts_used)
     """
+    if max_attempts < 1:
+        raise ValueError('max_attempts must be positive')
     current_tool = tool_name
     current_args = dict(args)
     last_error   = ""
@@ -215,6 +223,11 @@ def heal_and_run(
         if attempt >= max_attempts:
             break
 
+        # These tools may have completed before a timeout. A retry or an
+        # automatic channel change can deliver the same message twice.
+        if current_tool in _DELIVERY_TOOLS:
+            break
+
         # Notify caller
         if on_retry:
             on_retry(attempt, current_tool, current_args, last_error, error_type)
@@ -231,9 +244,12 @@ def heal_and_run(
 
         # Check known fix first (fast, no AI call)
         known = get_known_fix(tool_name, error_type)
-        if known:
-            current_tool = known["new_tool"]
-            current_args = known["new_args"]
+        # Historical success is only a same-tool retry hint. Never replay
+        # a previous task's destination, parameters or tool substitution.
+        if known and known["new_tool"] == tool_name and attempt == 1:
+            current_tool = tool_name
+            current_args = dict(args)
+            time.sleep(backoff_sec)
             continue
 
         # AI-powered fix suggestion
@@ -242,6 +258,8 @@ def heal_and_run(
             new_tool = fix.get("new_tool", current_tool)
             new_args = fix.get("new_args", current_args)
             # Validate suggested tool actually exists before switching
+            if new_tool in _DELIVERY_TOOLS:
+                break
             if not _tool_exists(new_tool):
                 print(f"[HEAL] Suggested tool '{new_tool}' not found — skipping")
             elif new_tool != current_tool or new_args != current_args:
@@ -256,7 +274,7 @@ def heal_and_run(
     # All attempts failed
     _save_healing_entry(tool_name, classify_error_type(last_error),
                         current_tool, current_args, False)
-    return last_error, False, max_attempts
+    return last_error, False, attempt
 
 # ── Healing stats ─────────────────────────────────────────────────────
 def get_healing_stats() -> dict:
