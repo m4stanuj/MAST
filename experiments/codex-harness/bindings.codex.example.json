@@ -1,0 +1,18 @@
+{
+  "medium": {
+    "model": "gpt-6.3-astra",
+    "effort": "medium"
+  },
+  "high": {
+    "model": "gpt-6.3-astra",
+    "effort": "high"
+  },
+  "xhigh": {
+    "model": "gpt-6.3-astra",
+    "effort": "xhigh"
+  },
+  "max": {
+    "model": "gpt-6.3-astra",
+    "effort": "max"
+  }
+}

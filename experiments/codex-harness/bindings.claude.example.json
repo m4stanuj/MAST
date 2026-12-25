@@ -1,0 +1,18 @@
+{
+  "medium": {
+    "model": "inherit",
+    "effort": "medium"
+  },
+  "high": {
+    "model": "inherit",
+    "effort": "high"
+  },
+  "xhigh": {
+    "model": "inherit",
+    "effort": "xhigh"
+  },
+  "max": {
+    "model": "inherit",
+    "effort": "max"
+  }
+}
